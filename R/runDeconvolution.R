@@ -12,13 +12,17 @@
 #'   \code{SingleCellExperiment} or \code{SpatialExperiment}
 #' @param mod object as obtained from trainNMF.
 #' @param ref object of class matrix containing the topic profiles for each cell
-#'  type as obtained from trainNMF.
+#'  type as obtained from trainNMF. Rows represent cell types and columns
+#'  represent topics. Named topics are matched to the model by name.
 #' @param slot If the object is of class \code{SpatialExperiment} indicates 
 #'   matrix to use. By default "counts".
 #' @inheritParams SPOTlight
 #'
-#' @return base a list where the first element is a list giving the NMF model and
-#'   the second is a matrix containing the topic profiles learnt.
+#' @return A list with a matrix of cell type proportions (\code{mat}, mixtures
+#'   by cell types) and one relative residual sum of squares per mixture
+#'   (\code{res_ss}). The latter divides the squared topic reconstruction
+#'   error by the sum of squared observed topic coefficients, and is
+#'   \code{NaN} when all observed topic coefficients are zero.
 #'
 #' @author Marc Elosua Bayes, Zach DeBruine, and Helena L Crowell
 #'
@@ -92,18 +96,20 @@ runDeconvolution <- function(
         L1_nnls = L1_nnls_topics, L2_nnls = L2_nnls_topics, threads = threads)
     
     if (verbose) message("Deconvoluting mixture data...")
-    # Need to scale because the matrix is also scaled to 1 with the RCPP
-    # approach to speed it up
-    ref_scale <- t(t(ref) / colSums(ref))
-    # Check if there is a column with all NAs after scaling -
-    # happens when whole column is 0s
-    ref_na <- is.na(ref_scale)
-    if (sum(ref_na) > 1)
-        # Set topics with NAs as all 0s
-        ref_scale[, which(colSums(ref_na) == nrow(ref_na))] <- 0
-    
-    # The below predict_nmf function does the equivalent to
-    # pred <- t(mat) %*% t(ref_scale)
+    if (ncol(ref) != nrow(mat))
+        stop("The reference must have one column per model topic.")
+    topics <- rownames(mat)
+    if (!is.null(topics) && !is.null(colnames(ref))) {
+        if (anyNA(topics) || anyNA(colnames(ref)) || anyDuplicated(topics) ||
+            anyDuplicated(colnames(ref)) || !setequal(colnames(ref), topics))
+            stop("Reference topic names must uniquely match the model topics.")
+        ref <- ref[, topics, drop = FALSE]
+    }
+
+    # Scale each topic to unit sum and keep an all-zero topic at zero.
+    totals <- colSums(ref)
+    totals[totals == 0] <- 1
+    ref_scale <- sweep(ref, 2L, totals, "/")
     pred <- predict_nmf(
         A_ = as(mat, "dgCMatrix"),
         w = ref_scale,
@@ -116,15 +122,9 @@ runDeconvolution <- function(
     # Proportions within each spot
     res <- prop.table(pred, 2)
 
-    # 1- t(ref_scale) %*% pred map pred to mat using ref_scale
-    # 2- Check the differences between the original and re-mapped matrix
-    # 3- sum the errors for each spot (column)
-    # t(ref_scale) is a topic x celltype matrix
-    # pred is a celltype x spot matrix
-    # mat is a topic x spot matrix
-    err_mat <- (mat - ref_scale %*% pred)^2
-    err <- colSums(err_mat) / colSums(mat)^2
-    # names(err) <- colnames(res)
+    # Reconstruct the topic signal with the raw (unnormalized) NNLS fit.
+    residuals <- mat - crossprod(ref_scale, pred)
+    err <- colSums(residuals^2) / colSums(mat^2)
 
     return(list("mat" = t(res), "res_ss" = err))
 }
