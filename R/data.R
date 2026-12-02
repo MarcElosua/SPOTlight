@@ -67,6 +67,7 @@ mockSC <- function(ng = 200, nc = 50, nt = 3) {
 #' @importFrom SingleCellExperiment SingleCellExperiment
 #' @export
 mockSP <- function(x, ns = 100) {
+    types <- as.factor(x$type)
     z <- replicate(ns, {
         # sample number of cells
         nc <- sample(5, 1)
@@ -76,7 +77,7 @@ mockSP <- function(x, ns = 100) {
         y <- counts(x[, cs])
         y <- rowSums(y)
         # compute composition
-        n <- table(x$type[cs]) / nc
+        n <- table(types[cs]) / nc
         n <- c(unclass(n))
         list(y, n)
     })
