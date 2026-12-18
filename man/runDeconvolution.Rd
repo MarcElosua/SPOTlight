@@ -27,7 +27,8 @@ runDeconvolution(
 \item{mod}{object as obtained from trainNMF.}
 
 \item{ref}{object of class matrix containing the topic profiles for each cell
-type as obtained from trainNMF.}
+type as obtained from trainNMF. Rows represent cell types and columns
+represent topics. Named topics are matched to the model by name.}
 
 \item{scale}{logical specifying whether to scale single-cell counts to unit
 variance. This gives the user the option to normalize the data beforehand
@@ -56,8 +57,11 @@ Larger values remove "noisy" contributions more aggressively.}
 \item{...}{additional parameters.}
 }
 \value{
-base a list where the first element is a list giving the NMF model and
-  the second is a matrix containing the topic profiles learnt.
+A list with a matrix of cell type proportions (\code{mat}, mixtures
+  by cell types) and one relative residual sum of squares per mixture
+  (\code{res_ss}). The latter divides the squared topic reconstruction
+  error by the sum of squared observed topic coefficients, and is
+  \code{NaN} when all observed topic coefficients are zero.
 }
 \description{
 This function takes in the mixture data, the trained model & the
