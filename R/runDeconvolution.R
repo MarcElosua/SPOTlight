@@ -97,12 +97,19 @@ runDeconvolution <- function(
     
     if (verbose) message("Deconvoluting mixture data...")
     if (ncol(ref) != nrow(mat))
-        stop("The reference must have one column per model topic.")
+        stop(sprintf(paste(
+            "'ref' has %d columns but the model has %d topics.",
+            "'ref' must have one column per model topic, as returned by",
+            "trainNMF()."), ncol(ref), nrow(mat)))
     topics <- rownames(mat)
     if (!is.null(topics) && !is.null(colnames(ref))) {
         if (anyNA(topics) || anyNA(colnames(ref)) || anyDuplicated(topics) ||
             anyDuplicated(colnames(ref)) || !setequal(colnames(ref), topics))
-            stop("Reference topic names must uniquely match the model topics.")
+            stop(sprintf(paste(
+                "The column names of 'ref' must uniquely match the model",
+                "topics (%s). Rename the columns to rownames(mod$h), or",
+                "remove them with colnames(ref) <- NULL to match topics by",
+                "position."), paste(topics, collapse = ", ")))
         ref <- ref[, topics, drop = FALSE]
     }
 
