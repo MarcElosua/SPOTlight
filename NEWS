@@ -1,4 +1,4 @@
-v1.13.3 ------------------------------------------------------------------------
+v1.19.1 ------------------------------------------------------------------------
 
 - runDeconvolution(): fix the topic reconstruction used for res_ss. The
   observed topic profile of each mixture is now compared with
