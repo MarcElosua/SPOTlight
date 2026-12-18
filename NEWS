@@ -1,3 +1,21 @@
+v1.18.1 ------------------------------------------------------------------------
+
+- runDeconvolution(): fix the topic reconstruction used for res_ss. The
+  observed topic profile of each mixture is now compared with
+  t(ref_scale) %*% pred. Earlier versions multiplied the reference without
+  transposing it, which gave wrong residuals and failed when the number of
+  cell types differed from the number of topics.
+- runDeconvolution(): res_ss is now the residual sum of squares divided by
+  the sum of squared topic coefficients (previously the squared sum), so it
+  lies between 0 and 1. Values are not comparable with earlier versions.
+  Mixtures with no topic signal get NaN.
+- runDeconvolution(): reference topic profiles with column names are matched
+  to the model topics by name. Unnamed references are still matched by
+  position. Names that do not match the model now raise an error.
+- mockSP(): keep every cell type in the simulated compositions. With
+  character labels, types absent from a spot were previously dropped,
+  which misaligned the stored proportions.
+
 v0.99.1 ------------------------------------------------------------------------
 
 - text
