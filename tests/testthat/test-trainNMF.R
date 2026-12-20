@@ -228,3 +228,78 @@ test_that("NMF penalties outside [0, 1) are rejected", {
         expect_error(do.call(trainNMF, args), arg, fixed = TRUE)
     }
 })
+
+test_that("topic k is the topic seeded with the k-th cell type", {
+    set.seed(11)
+    sc <- mockSC(ng = 300, nc = 30, nt = 5)
+    # labels in non-sorted order of appearance
+    lab <- c(type1 = "e", type2 = "c", type3 = "a", type4 = "d", type5 = "b")
+    sc$type <- unname(lab[as.character(sc$type)])
+    mk <- getMGS(sc)
+    fit <- trainNMF(sc, groups = sc$type, mgs = mk, group_id = "type",
+        verbose = FALSE)
+    topic <- fit$topic
+    expect_identical(rownames(topic), sort(unique(sc$type)))
+    # each cell type loads most on its own topic
+    expect_identical(unname(max.col(topic)), seq_len(nrow(topic)))
+    # and the basis of topic k is largest on the markers of type k
+    for (k in seq_len(nrow(topic))) {
+        g <- mk$gene[mk$type == rownames(topic)[k]]
+        g <- intersect(g, rownames(fit$mod$w))
+        best <- max.col(fit$mod$w[g, , drop = FALSE])
+        expect_true(mean(best == k) > 0.5)
+    }
+})
+
+test_that("trainNMF() reports iterations and warns without convergence", {
+    args <- list(
+        x = counts(sce), y = rownames(spe), groups = sce$type,
+        mgs = mgs, weight_id = "weight", group_id = "type",
+        gene_id = "gene", verbose = FALSE)
+    fit <- do.call(trainNMF, args)
+    expect_true(fit$mod$iter >= 1 && fit$mod$iter <= 100)
+    expect_true(fit$mod$tol <= 1e-5)
+    expect_warning(
+        fit1 <- do.call(trainNMF, c(args, list(maxit = 1, tol = 1e-12))),
+        "did not converge")
+    expect_identical(fit1$mod$iter, 1L)
+    # maxit above 65535 no longer wraps around (it was a uint16_t)
+    expect_silent(do.call(trainNMF, c(args, list(maxit = 70000))))
+    for (bad in list(0, 1.5, -1, NA))
+        expect_error(do.call(trainNMF, c(args, list(maxit = bad))), "maxit")
+    expect_error(do.call(trainNMF, c(args, list(threads = -1))), "threads")
+})
+
+test_that("threads = 0 and threads = 1 give the same model", {
+    args <- list(
+        x = counts(sce), y = rownames(spe), groups = sce$type,
+        mgs = mgs, weight_id = "weight", group_id = "type",
+        gene_id = "gene", verbose = FALSE)
+    f0 <- do.call(trainNMF, c(args, list(threads = 0)))
+    f1 <- do.call(trainNMF, c(args, list(threads = 1)))
+    expect_equal(f0$mod$w, f1$mod$w)
+})
+
+test_that("trainNMF() checks markers and weights", {
+    args <- list(
+        x = counts(sce), y = rownames(spe), groups = sce$type,
+        weight_id = "weight", group_id = "type", gene_id = "gene",
+        verbose = FALSE)
+    one <- as.character(sce$type[1])
+    expect_error(
+        do.call(trainNMF, c(args, list(mgs = mgs[mgs$type != one, ]))),
+        sprintf("No marker genes in 'mgs' for 1 group(s): '%s'", one),
+        fixed = TRUE)
+    neg <- mgs
+    neg$weight[1] <- -1
+    expect_error(do.call(trainNMF, c(args, list(mgs = neg))), "non-negative")
+    na <- mgs
+    na$weight[1] <- NA
+    expect_error(do.call(trainNMF, c(args, list(mgs = na))), "non-negative")
+    # Markers that are all absent from the mixture: warning naming the type
+    gone <- mgs$gene[mgs$type == one]
+    keep <- setdiff(rownames(spe), gone)
+    expect_warning(
+        do.call(trainNMF, c(modifyList(args, list(y = keep)), list(mgs = mgs))),
+        sprintf("No marker genes left for '%s'", one), fixed = TRUE)
+})

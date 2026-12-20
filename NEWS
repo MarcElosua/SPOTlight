@@ -1,3 +1,21 @@
+v1.19.3 ------------------------------------------------------------------------
+
+- runDeconvolution(): min_prop is applied again (it had no effect since
+  2022). Proportions below it are set to 0 and each mixture is rescaled
+  to sum to 1, keeping its largest proportion. The default 0.01 therefore
+  changes results; use min_prop = 0 for the previous behaviour.
+- trainNMF(): topic k is now the topic seeded with the k-th cell type in
+  sorted order. Topics used to be re-sorted by their scaling after the
+  fit, which shuffled them; proportions are unchanged, but topic plots
+  and mod$w columns now line up with the cell types.
+- trainNMF(): the model holds the iterations run (iter) and tolerance
+  reached (tol), and a warning is given when maxit is reached first.
+- threads = 0 now uses all available threads (OpenMP received 0 before).
+  maxit above 65535 no longer wraps around.
+- trainNMF(): name the groups without markers, reject negative or NA
+  marker weights, and warn when all markers of a group are dropped.
+- New regression test for accuracy with an unbalanced reference.
+
 v1.19.2 ------------------------------------------------------------------------
 
 - plotSpatialScatterpie(): spot coordinates were transposed. The first

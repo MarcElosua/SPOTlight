@@ -42,7 +42,9 @@ Make sure groups is not a Factor.}
 
 \item{mgs}{\code{data.frame} or \code{DataFrame} of marker genes.
 Must contain columns holding gene identifiers, group labels and
-the weight (e.g., logFC, -log(p-value) a feature has in a given group.}
+the weight a feature has in a given group (e.g., an AUC or
+-log10(p-value)). Every group needs at least one marker, and weights
+must be non-negative because they seed the non-negative factorization.}
 
 \item{n_top}{integer scalar specifying the number of markers to select per
 group. By default NULL uses all the marker genes to initialize the model.}
@@ -61,7 +63,10 @@ slot from where to extract the count data.}
 
 \item{min_prop}{scalar in [0,1] setting the minimum contribution
 expected from a cell type in \code{x} to observations in \code{y}.
-By default 0.}
+Smaller proportions are set to 0 and the rest rescaled to sum to 1; the
+largest proportion of each mixture is always kept. By default 0.01;
+in simulation 0.05 removed almost all spurious cell types without loss
+of accuracy. Use 0 to keep every proportion.}
 
 \item{verbose}{logical. Should information on progress be reported?}
 
@@ -77,9 +82,11 @@ is multiplied by \code{1 - L2_nmf} (as in RcppML), which increases the
 angle between factors and so their distinctness. This is not a ridge
 penalty. By default 0.}
 
-\item{maxit}{maximum number of NMF iterations for fitting}
+\item{maxit}{maximum number of NMF iterations for fitting. A warning is
+given if the model has not converged (see \code{tol}) by then.}
 
-\item{threads}{number of threads to use, default 0 (all threads)}
+\item{threads}{number of OpenMP threads to use, default 0 (all available
+threads).}
 
 \item{tol}{tolerance of the NMF model at convergence, the Pearson correlation 
 distance between models across consecutive iterations (1e-5 is publication quality)}

@@ -62,6 +62,15 @@ class spmat {
     };
 };
 
+// Number of OpenMP threads to use: 0 (or less) means all available
+inline int n_threads(const int threads) {
+#ifdef _OPENMP
+    return threads > 0 ? threads : omp_get_max_threads();
+#else
+    return 1;
+#endif
+}
+
 // NMF HELPER FUNCTIONS
 // Pearson correlation between two matrices
 inline double cor(Eigen::MatrixXd& x, Eigen::MatrixXd& y) {
@@ -97,30 +106,6 @@ void scale(Eigen::MatrixXd& w, Eigen::VectorXd& d) {
             w(i, j) /= d(i);
 };
 
-// calculate sort index of vector "d" in decreasing order
-inline std::vector<int> sort_index(const Eigen::VectorXd& d) {
-    std::vector<int> idx(d.size());
-    std::iota(idx.begin(), idx.end(), 0);
-    sort(idx.begin(), idx.end(), [&d](size_t i1, size_t i2) { return d[i1] > d[i2]; });
-    return idx;
-}
-
-// reorder rows in dynamic matrix "x" by integer vector "ind"
-inline Eigen::MatrixXd reorder_rows(const Eigen::MatrixXd& x, const std::vector<int>& ind) {
-    Eigen::MatrixXd x_reordered(x.rows(), x.cols());
-    for (unsigned int i = 0; i < ind.size(); ++i)
-        x_reordered.row(i) = x.row(ind[i]);
-    return x_reordered;
-}
-
-// reorder elements in vector "x" by integer vector "ind"
-inline Eigen::VectorXd reorder(const Eigen::VectorXd& x, const std::vector<int>& ind) {
-    Eigen::VectorXd x_reordered(x.size());
-    for (unsigned int i = 0; i < ind.size(); ++i)
-        x_reordered(i) = x(ind[i]);
-    return x_reordered;
-}
-
 // NNLS SOLVER
 // optimized and modified from github.com/linxihui/NNLM "c_nnls" function
 inline void nnls(Eigen::MatrixXd& a, Eigen::VectorXd& b, Eigen::MatrixXd& h, const size_t sample) {
@@ -149,7 +134,7 @@ void c_predict(spmat A, const Eigen::MatrixXd& w, Eigen::MatrixXd& h, const doub
     Eigen::MatrixXd a = AAt(w);
     a.diagonal().array() *= (1 - L2);
 #ifdef _OPENMP
-#pragma omp parallel for num_threads(threads)
+#pragma omp parallel for num_threads(n_threads(threads))
 #endif
     for (size_t i = 0; i < h.cols(); ++i) {
         if (A.p[i] == A.p[i + 1]) continue;
@@ -176,13 +161,15 @@ Eigen::MatrixXd predict_nmf(Rcpp::S4& A_, Eigen::MatrixXd& w, const double L1, c
 
 // NMF FUNCTION
 //[[Rcpp::export(rng = FALSE)]]
-Rcpp::List run_nmf(const Rcpp::S4& A_, const Rcpp::S4& At_, const double tol, const uint16_t maxit, const bool verbose,
-                   const double L1, const double L2, const uint16_t threads, Eigen::MatrixXd w) {
+Rcpp::List run_nmf(const Rcpp::S4& A_, const Rcpp::S4& At_, const double tol, const int maxit, const bool verbose,
+                   const double L1, const double L2, const int threads, Eigen::MatrixXd w) {
     spmat A(A_), At(At_);
 
     // check validity of parameters
     if (L1 >= 1 || L2 >= 1 || L1 < 0 || L2 < 0)
         Rcpp::stop("L1 and L2 must be in the range [0, 1)");
+    if (maxit < 1)
+        Rcpp::stop("maxit must be at least 1");
 
     if (A.rows() != At.cols() || A.cols() != At.rows())
         Rcpp::stop("A and At are not transpose-identical");
@@ -197,9 +184,10 @@ Rcpp::List run_nmf(const Rcpp::S4& A_, const Rcpp::S4& At_, const double tol, co
     Eigen::VectorXd d(w.rows());
 
     double tol_ = 1;
+    int iter_ = 0;
 
     // alternating least squares updates of h and then w
-    for (uint16_t iter_ = 0; iter_ < maxit && tol_ > tol; ++iter_) {
+    for (; iter_ < maxit && tol_ > tol; ++iter_) {
         Eigen::MatrixXd w_it = w;
         c_predict(A, w, h, L1, L2, threads);  // update h
         scale(h, d);
@@ -212,14 +200,13 @@ Rcpp::List run_nmf(const Rcpp::S4& A_, const Rcpp::S4& At_, const double tol, co
         Rcpp::checkUserInterrupt();
     }
 
-    // sort factors in the model by diagonal weight
-    std::vector<int> indx = sort_index(d);
-    w = reorder_rows(w, indx);
-    d = reorder(d, indx);
-    h = reorder_rows(h, indx);
+    // Factors are not re-sorted by d: topic k stays the one seeded with
+    // cell type k, so topics can be read as cell-type signatures.
 
     return Rcpp::List::create(
         Rcpp::Named("w") = w.transpose(),
         Rcpp::Named("d") = d,
-        Rcpp::Named("h") = h);
+        Rcpp::Named("h") = h,
+        Rcpp::Named("iter") = iter_,
+        Rcpp::Named("tol") = tol_);
 }

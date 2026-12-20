@@ -20,7 +20,11 @@
 #'
 #' @return a list where the first element is a list with the NMF model
 #'   information and the second is a matrix containing the topic profiles
-#'   learnt per cell type.
+#'   learnt per cell type. Topic k (\code{topic_k}) is seeded with the
+#'   markers of the k-th cell type in sorted order, i.e. the k-th row of the
+#'   topic profile matrix. The model also holds the number of iterations
+#'   run (\code{iter}) and the tolerance reached (\code{tol}); a warning is
+#'   given when \code{tol} was not reached within \code{maxit}.
 #'
 #' @author Marc Elosua Bayes & Helena L Crowell
 #'
@@ -92,6 +96,8 @@ trainNMF <- function(
         is.numeric(tol), length(tol) == 1)
     .check_penalty(L1_nmf, "L1_nmf")
     .check_penalty(L2_nmf, "L2_nmf")
+    .check_count(maxit, "maxit", lower = 1)
+    .check_count(threads, "threads")
     
     # Set groups if x is SCE or SE and groups is NULL 
     if (is.null(groups))
@@ -107,7 +113,7 @@ trainNMF <- function(
     }
     
     # Stop if at least one of the groups doesn't have marker genes
-    stopifnot(groups %in% mgs[[group_id]])
+    .check_markers(mgs, groups, group_id, weight_id)
 
     # Extract expression matrices for x and y
     if (!is.matrix(x) & !is(x, "dgCMatrix"))
@@ -138,6 +144,13 @@ trainNMF <- function(
     x <- .filter(x[mod_genes, , drop = FALSE], y)
     
     mgs <- mgs[mgs[[gene_id]] %in% rownames(x), ]
+    lost <- setdiff(unique(groups), mgs[[group_id]])
+    if (length(lost)) {
+        msg <- paste(
+            "No marker genes left for %s after keeping genes detected in",
+            "both datasets; their topics are seeded without markers.")
+        warning(sprintf(msg, toString(sQuote(lost, FALSE))), call. = FALSE)
+    }
 
     # scale to unit variance (optional)
     if (scale) {
@@ -160,6 +173,12 @@ trainNMF <- function(
     
     # call to C++ routine
     mod <- run_nmf(x, t(x), tol, maxit, verbose, L1_nmf, L2_nmf, threads, t(hw$W))
+    if (mod$tol > tol) {
+        msg <- "The NMF did not converge in maxit = %d iterations (%s)."
+        hint <- sprintf("tolerance %.2e > tol = %.0e; increase 'maxit'",
+            mod$tol, tol)
+        warning(sprintf(msg, maxit, hint), call. = FALSE)
+    }
     
     # Change nmfX to topic_X
     colnames(mod$w) <- paste0("topic_", seq_len(ncol(mod$w)))

@@ -12,6 +12,51 @@
     x / sds
 }
 
+# Set proportions below 'min_prop' to 0 and rescale each column (mixture) to
+# sum to 1. The largest proportion of a mixture is always kept, so a high
+# threshold cannot empty a mixture. Columns that are all NaN (no signal)
+# stay NaN.
+.threshold_props <- function(x, min_prop) {
+    if (min_prop <= 0)
+        return(x)
+    drop <- !is.na(x) & x < min_prop
+    top <- cbind(max.col(t(replace(x, is.na(x), -Inf)), "first"),
+        seq_len(ncol(x)))
+    drop[top] <- FALSE
+    x[drop] <- 0
+    prop.table(x, 2)
+}
+
+# Check that every group has markers and that the weights can seed a
+# non-negative factorization
+.check_markers <- function(mgs, groups, group_id, weight_id) {
+    miss <- setdiff(unique(groups), mgs[[group_id]])
+    if (length(miss)) {
+        msg <- "No marker genes in 'mgs' for %d group(s): %s."
+        stop(sprintf(msg, length(miss), toString(sQuote(miss, FALSE))),
+            call. = FALSE)
+    }
+    w <- mgs[[weight_id]]
+    if (!is.numeric(w) || anyNA(w) || any(w < 0)) {
+        msg <- paste(
+            "Marker weights (column '%s' of 'mgs') must be non-negative",
+            "numbers without NAs, as they seed the non-negative factorization.",
+            "Use e.g. an AUC or -log10(p-value), not a log fold-change.")
+        stop(sprintf(msg, weight_id), call. = FALSE)
+    }
+    invisible(TRUE)
+}
+
+# Check that x is a single whole number >= lower
+.check_count <- function(x, name, lower = 0) {
+    ok <- is.numeric(x) && length(x) == 1 && !is.na(x) &&
+        x == round(x) && x >= lower && x <= .Machine$integer.max
+    if (!ok)
+        stop(sprintf("'%s' must be a single whole number >= %d; got %s.",
+            name, lower, paste(format(x), collapse = ", ")), call. = FALSE)
+    invisible(TRUE)
+}
+
 # Check that a penalty passed to the NMF or NNLS solver lies in [0, 1).
 # The C++ solvers multiply the Gram diagonal by (1 - L2), so L2 = 1 would
 # divide by zero.
@@ -44,7 +89,9 @@
 
     ng <- nrow(x)
     nc <- ncol(x)
-    names(ks) <- ks <- unique(groups)
+    # Same order as split(), used by .topic_profiles(): topic k is seeded
+    # with the k-th cell type in sorted order.
+    names(ks) <- ks <- levels(factor(groups))
 
     # subset 'n_top' features
     mgs <- split(mgs, mgs[[group_id]])

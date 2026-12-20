@@ -19,7 +19,8 @@
 #' @inheritParams SPOTlight
 #'
 #' @return A list with a matrix of cell type proportions (\code{mat}, mixtures
-#'   by cell types) and one relative residual sum of squares per mixture
+#'   by cell types; proportions below \code{min_prop} are set to 0 and the
+#'   rest rescaled to sum to 1) and one relative residual sum of squares per mixture
 #'   (\code{res_ss}). The latter divides the squared topic reconstruction
 #'   error by the sum of squared observed topic coefficients, and is
 #'   \code{NaN} when all observed topic coefficients are zero.
@@ -89,6 +90,7 @@ runDeconvolution <- function(
     .check_penalty(L2_nnls_topics, "L2_nnls_topics")
     .check_penalty(L1_nnls_prop, "L1_nnls_prop")
     .check_penalty(L2_nnls_prop, "L2_nnls_prop")
+    .check_count(threads, "threads")
 
     # Extract expression matrix
     if (!is.matrix(x))
@@ -121,6 +123,12 @@ runDeconvolution <- function(
     }
 
     # Scale each topic to unit sum and keep an all-zero topic at zero.
+    # run_nmf() scales every row of h to unit sum across cells, so the raw
+    # topic profiles depend on how many cells of each type the reference
+    # has. Rescaling each topic removes that dependence: in simulation it is
+    # the most accurate option, and without it the error with unbalanced
+    # references grows about four-fold (see the regression test in
+    # test-runDeconvolution.R).
     totals <- colSums(ref)
     totals[totals == 0] <- 1
     ref_scale <- sweep(ref, 2L, totals, "/")
@@ -135,6 +143,7 @@ runDeconvolution <- function(
 
     # Proportions within each spot
     res <- prop.table(pred, 2)
+    res <- .threshold_props(res, min_prop)
 
     # Reconstruct the topic signal with the raw (unnormalized) NNLS fit.
     residuals <- mat - crossprod(ref_scale, pred)
