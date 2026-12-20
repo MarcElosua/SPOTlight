@@ -325,7 +325,7 @@
 }
 
 # Extract image and convert it to array from allowed classes
-.extract_image <- function(x, slice = NULL) {
+.extract_image <- function(x, slice = NULL, image_id = NULL) {
     # Iterate over all the accepted classes and convert the image to array
     if (is.character(x)) {
         .test_installed(c("jpeg", "png"))
@@ -350,18 +350,14 @@
 
         .test_installed(c("SpatialExperiment"))
         
-        # Stop if there are no images or the name selected doesn't exist
-        stopifnot(
-            !is.null(SpatialExperiment::getImg(x)),
-            slice %in% SpatialExperiment::imgData(x)[1, "sample_id"]
-        )
-        
-        # If image is null use the first slice
-        if (is.null(slice)) 
-            slice <- SpatialExperiment::imgData(x)[1, "sample_id"]
-        
+        # Stop if there are no images or the sample/image doesn't exist
+        if (is.null(SpatialExperiment::getImg(x)))
+            stop("'x' has no images.")
+        sel <- .select_image(x, slice, image_id)
+
         # Convert to raster
-        x <- SpatialExperiment::imgRaster(x, sample_id = slice)
+        x <- SpatialExperiment::imgRaster(
+            x, sample_id = sel$slice, image_id = sel$image_id)
         x <- as.matrix(x)
     } else {
         stop("Couldn't extract image, See ?plotImage for valid image inputs.")
