@@ -35,8 +35,10 @@
 #'   penalty. By default 0.
 #' @param tol tolerance of the NMF model at convergence, the Pearson correlation 
 #'   distance between models across consecutive iterations (1e-5 is publication quality)
-#' @param maxit maximum number of NMF iterations for fitting
-#' @param threads number of threads to use, default 0 (all threads)
+#' @param maxit maximum number of NMF iterations for fitting. A warning is
+#'   given if the model has not converged (see \code{tol}) by then.
+#' @param threads number of OpenMP threads to use, default 0 (all available
+#'   threads).
 #' @param verbose logical. Should information on progress be reported?
 #' @param min_prop scalar in [0,1] setting the minimum contribution
 #'   expected from a cell type in \code{x} to observations in \code{y}.

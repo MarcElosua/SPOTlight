@@ -57,7 +57,7 @@ plotTopicProfiles <- function(
     # check validity of input arguments
     stopifnot(
         is(x, "list"),
-        all(sort(names(x)) == sort(c("w", "d", "h"))),
+        all(c("w", "d", "h") %in% names(x)),
         is.character(y),
         length(y) == ncol(x$h),
         setequal(

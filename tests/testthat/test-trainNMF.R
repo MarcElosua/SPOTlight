@@ -250,3 +250,32 @@ test_that("topic k is the topic seeded with the k-th cell type", {
         expect_true(mean(best == k) > 0.5)
     }
 })
+
+test_that("trainNMF() reports iterations and warns without convergence", {
+    args <- list(
+        x = counts(sce), y = rownames(spe), groups = sce$type,
+        mgs = mgs, weight_id = "weight", group_id = "type",
+        gene_id = "gene", verbose = FALSE)
+    fit <- do.call(trainNMF, args)
+    expect_true(fit$mod$iter >= 1 && fit$mod$iter <= 100)
+    expect_true(fit$mod$tol <= 1e-5)
+    expect_warning(
+        fit1 <- do.call(trainNMF, c(args, list(maxit = 1, tol = 1e-12))),
+        "did not converge")
+    expect_identical(fit1$mod$iter, 1L)
+    # maxit above 65535 no longer wraps around (it was a uint16_t)
+    expect_silent(do.call(trainNMF, c(args, list(maxit = 70000))))
+    for (bad in list(0, 1.5, -1, NA))
+        expect_error(do.call(trainNMF, c(args, list(maxit = bad))), "maxit")
+    expect_error(do.call(trainNMF, c(args, list(threads = -1))), "threads")
+})
+
+test_that("threads = 0 and threads = 1 give the same model", {
+    args <- list(
+        x = counts(sce), y = rownames(spe), groups = sce$type,
+        mgs = mgs, weight_id = "weight", group_id = "type",
+        gene_id = "gene", verbose = FALSE)
+    f0 <- do.call(trainNMF, c(args, list(threads = 0)))
+    f1 <- do.call(trainNMF, c(args, list(threads = 1)))
+    expect_equal(f0$mod$w, f1$mod$w)
+})

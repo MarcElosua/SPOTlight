@@ -71,9 +71,11 @@ penalty. By default 0.}
 \item{tol}{tolerance of the NMF model at convergence, the Pearson correlation 
 distance between models across consecutive iterations (1e-5 is publication quality)}
 
-\item{maxit}{maximum number of NMF iterations for fitting}
+\item{maxit}{maximum number of NMF iterations for fitting. A warning is
+given if the model has not converged (see \code{tol}) by then.}
 
-\item{threads}{number of threads to use, default 0 (all threads)}
+\item{threads}{number of OpenMP threads to use, default 0 (all available
+threads).}
 
 \item{slot_sc}{If the object is of class \code{SingleCellExperiment} 
 indicates matrix to use. By default "counts".}
@@ -85,7 +87,9 @@ a list where the first element is a list with the NMF model
   information and the second is a matrix containing the topic profiles
   learnt per cell type. Topic k (\code{topic_k}) is seeded with the
   markers of the k-th cell type in sorted order, i.e. the k-th row of the
-  topic profile matrix.
+  topic profile matrix. The model also holds the number of iterations
+  run (\code{iter}) and the tolerance reached (\code{tol}); a warning is
+  given when \code{tol} was not reached within \code{maxit}.
 }
 \description{
 This is the training function used by SPOTLight. This function

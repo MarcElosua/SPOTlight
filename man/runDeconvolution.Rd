@@ -57,7 +57,8 @@ steps. As for \code{L2_nmf}, the Gram diagonal is multiplied by
 \code{1 - L2}, so larger values favour distinct contributions. This is
 not a ridge penalty. By default 0.}
 
-\item{threads}{number of threads to use, default 0 (all threads)}
+\item{threads}{number of OpenMP threads to use, default 0 (all available
+threads).}
 
 \item{...}{additional parameters.}
 }

@@ -27,6 +27,16 @@
     prop.table(x, 2)
 }
 
+# Check that x is a single whole number >= lower
+.check_count <- function(x, name, lower = 0) {
+    ok <- is.numeric(x) && length(x) == 1 && !is.na(x) &&
+        x == round(x) && x >= lower && x <= .Machine$integer.max
+    if (!ok)
+        stop(sprintf("'%s' must be a single whole number >= %d; got %s.",
+            name, lower, paste(format(x), collapse = ", ")), call. = FALSE)
+    invisible(TRUE)
+}
+
 # Check that a penalty passed to the NMF or NNLS solver lies in [0, 1).
 # The C++ solvers multiply the Gram diagonal by (1 - L2), so L2 = 1 would
 # divide by zero.

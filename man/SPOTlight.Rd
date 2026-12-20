@@ -80,9 +80,11 @@ is multiplied by \code{1 - L2_nmf} (as in RcppML), which increases the
 angle between factors and so their distinctness. This is not a ridge
 penalty. By default 0.}
 
-\item{maxit}{maximum number of NMF iterations for fitting}
+\item{maxit}{maximum number of NMF iterations for fitting. A warning is
+given if the model has not converged (see \code{tol}) by then.}
 
-\item{threads}{number of threads to use, default 0 (all threads)}
+\item{threads}{number of OpenMP threads to use, default 0 (all available
+threads).}
 
 \item{tol}{tolerance of the NMF model at convergence, the Pearson correlation 
 distance between models across consecutive iterations (1e-5 is publication quality)}

@@ -90,6 +90,7 @@ runDeconvolution <- function(
     .check_penalty(L2_nnls_topics, "L2_nnls_topics")
     .check_penalty(L1_nnls_prop, "L1_nnls_prop")
     .check_penalty(L2_nnls_prop, "L2_nnls_prop")
+    .check_count(threads, "threads")
 
     # Extract expression matrix
     if (!is.matrix(x))
