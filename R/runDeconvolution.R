@@ -100,19 +100,23 @@ runDeconvolution <- function(
         L1_nnls = L1_nnls_topics, L2_nnls = L2_nnls_topics, threads = threads)
     
     if (verbose) message("Deconvoluting mixture data...")
-    if (ncol(ref) != nrow(mat))
-        stop(sprintf(
-            "'ref' has %d columns but the model has %d topics. %s",
-            ncol(ref), nrow(mat),
-            "'ref' must have one column per model topic, as from trainNMF()."))
+    if (ncol(ref) != nrow(mat)) {
+        msg <- paste(
+            "'ref' has %d columns but the model has %d topics. 'ref' must",
+            "have one column per model topic, as returned by trainNMF().")
+        stop(sprintf(msg, ncol(ref), nrow(mat)))
+    }
     topics <- rownames(mat)
     if (!is.null(topics) && !is.null(colnames(ref))) {
         if (anyNA(topics) || anyNA(colnames(ref)) || anyDuplicated(topics) ||
-            anyDuplicated(colnames(ref)) || !setequal(colnames(ref), topics))
-            stop(sprintf(
-                "The column names of 'ref' must uniquely match the model topics (%s). %s",
-                toString(topics),
-                "Rename them to rownames(mod$h), or match by position with colnames(ref) <- NULL."))
+            anyDuplicated(colnames(ref)) || !setequal(colnames(ref), topics)) {
+            msg <- paste(
+                "The column names of 'ref' must uniquely match the model",
+                "topics (%s). Rename the columns to rownames(mod$h), or",
+                "remove them with colnames(ref) <- NULL to match topics by",
+                "position.")
+            stop(sprintf(msg, toString(topics)))
+        }
         ref <- ref[, topics, drop = FALSE]
     }
 
