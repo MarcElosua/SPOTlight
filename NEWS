@@ -3,7 +3,9 @@ v1.18.2 ------------------------------------------------------------------------
 - plotSpatialScatterpie(): spot coordinates were transposed. The first
   coordinate column is now x, as documented, so SpatialExperiment spots
   land on the tissue image. Code that used degrees or axis to make spots
-  overlay the image no longer needs them.
+  overlay the image no longer needs them. Objects whose spatialCoords()
+  hold the pixel row first (e.g. from TENxVisiumData) now look
+  transposed: swap their two coordinate columns, as the vignette does.
 - plotSpatialScatterpie(): for multi-sample SpatialExperiment objects only
   the spots of 'slice' are drawn, and any sample can be chosen. New
   argument image_id picks the image when a sample has several, and its

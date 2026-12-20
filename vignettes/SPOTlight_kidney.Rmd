@@ -114,6 +114,12 @@ library(TENxVisiumData)
 spe <- MouseKidneyCoronal()
 # Use symbols instead of Ensembl IDs as feature names
 rownames(spe) <- rowData(spe)$symbol
+# The spatialCoords() of this object hold the pixel row in the first column
+# and the pixel column in the second. SpatialExperiment, and SPOTlight's
+# plots, expect x (column) first, so swap them.
+xy <- spatialCoords(spe)[, c(2, 1)]
+colnames(xy) <- c("pxl_col_in_fullres", "pxl_row_in_fullres")
+spatialCoords(spe) <- xy
 ```
 
 Load the single cell data. Since our data comes from the 

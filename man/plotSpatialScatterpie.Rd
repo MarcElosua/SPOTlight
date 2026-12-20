@@ -80,6 +80,11 @@ When an image is drawn, spot coordinates are in image pixels with
   flipped vertically to overlay the image. Without an image, coordinates
   from a SpatialExperiment are flipped the same way so the tissue keeps its
   orientation, and coordinates from a matrix or dataframe are drawn as is.
+
+  If the spots look transposed relative to the image, the object probably
+  stores the pixel row in the first column of \code{spatialCoords()}, as
+  some objects built with older software do (e.g. from TENxVisiumData).
+  Swap the two columns so that x (the pixel column) comes first.
 }
 \examples{
 set.seed(321)
