@@ -124,6 +124,7 @@ SPOTlight <- function(
         group_id = group_id, 
         weight_id = weight_id, 
         hvg = hvg, 
+        scale = scale,
         verbose = verbose,
         slot_sc = slot_sc,
         L1_nmf = L1_nmf,
@@ -145,7 +146,8 @@ SPOTlight <- function(
         L1_nnls_topics = L1_nnls_topics,
         L2_nnls_topics = L2_nnls_topics,
         L1_nnls_prop = L1_nnls_prop,
-        L2_nnls_prop = L2_nnls_prop)
+        L2_nnls_prop = L2_nnls_prop,
+        threads = threads)
     
     # return list of NMF model & deconvolution matrix
     list(
