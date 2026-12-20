@@ -22,7 +22,9 @@ Authors@R: c(
 Depends: R (>= 4.5.0)
 Imports:
   ggplot2,
+  grid,
   Matrix,
+  methods,
   SingleCellExperiment,
   sparseMatrixStats,
   stats
@@ -34,11 +36,9 @@ Suggests:
   ExperimentHub,
   ggcorrplot,
   grDevices,
-  grid,
   igraph,
   jpeg,
   knitr,
-  methods,
   png,
   rmarkdown,
   scater,
