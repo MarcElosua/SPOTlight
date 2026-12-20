@@ -4,8 +4,10 @@
 #' @description This is the backbone function which takes in single cell
 #'   expression data to deconvolute spatial transcriptomics spots.
 #'
-#' @param x,y single-cell and mixture dataset, respectively. Can be a
-#'   numeric matrix or \code{SingleCellExperiment}..
+#' @param x,y single-cell and mixture dataset, respectively: a numeric
+#'   matrix, \code{dgCMatrix}, \code{DelayedMatrix}, or a
+#'   \code{SummarizedExperiment} such as a \code{SingleCellExperiment} or
+#'   \code{SpatialExperiment}.
 #' @param groups character vector of group labels for cells in \code{x}.
 #'   When \code{x} is a \code{SingleCellExperiment}.,
 #'   defaults to \code{colLabels(x)} and \code{Idents(x)}, respectively.
@@ -23,11 +25,14 @@
 #' @param scale logical specifying whether to scale single-cell counts to unit
 #'   variance. This gives the user the option to normalize the data beforehand
 #'   as you see fit (CPM, FPKM, ...) when passing a matrix or specifying the
-#'   slot from where to extract the count data.
+#'   assay to use (see \code{assay.type.sc}).
 #' @param n_top integer scalar specifying the number of markers to select per
 #'  group. By default NULL uses all the marker genes to initialize the model.
-#' @param slot_sc,slot_sp If the object is of class \code{SingleCellExperiment}
-#'   indicates matrix to use. By default "counts".
+#' @param assay.type.sc,assay.type.sp name of the assay to use when
+#'   \code{x} or \code{y}, respectively, is a \code{SummarizedExperiment}.
+#'   By default "counts".
+#' @param slot_sc,slot_sp Deprecated; use \code{assay.type.sc} and
+#'   \code{assay.type.sp}.
 #' @param L1_nmf LASSO penalty in [0, 1) for NMF. It is subtracted from the
 #'   right-hand side of each least-squares update, so larger values make
 #'   each factor sparser. By default 0.
@@ -58,8 +63,15 @@
 #'   not a ridge penalty. By default 0.
 #' @param ... additional parameters.
 #'
-#' @return a numeric matrix with rows corresponding to samples
-#'   and columns to groups
+#' @param name \code{NULL} (default) to return a list, or a string to store
+#'   the results in \code{y} and return it, as in \code{runDeconvolution()};
+#'   the trained \code{\link{SPOTlightModel}} is kept in
+#'   \code{metadata(y)[[name]]$model}.
+#'
+#' @return a list with the cell type proportions (\code{mat}, mixtures by
+#'   cell types), the relative residuals (\code{res_ss}) and the NMF model
+#'   (\code{NMF}); or, when \code{name} is given, \code{y} with the results
+#'   stored in it.
 #'
 #' @author Marc Elosua Bayes, Zach DeBruine, and Helena L Crowell
 #'
@@ -112,8 +124,8 @@ SPOTlight <- function(
     scale = TRUE,
     min_prop = 0.01,
     verbose = TRUE,
-    slot_sc = "counts",
-    slot_sp = "counts",
+    assay.type.sc = "counts",
+    assay.type.sp = "counts",
     L1_nmf = 0,
     L2_nmf = 0,
     maxit = 100,
@@ -123,7 +135,14 @@ SPOTlight <- function(
     L2_nnls_topics = 0,
     L1_nnls_prop = 0,
     L2_nnls_prop = 0,
-  ...) {
+    name = NULL,
+    ...,
+    slot_sc,
+    slot_sp) {
+    if (!missing(slot_sc))
+        assay.type.sc <- .deprecated_arg("slot_sc", "assay.type.sc", slot_sc)
+    if (!missing(slot_sp))
+        assay.type.sp <- .deprecated_arg("slot_sp", "assay.type.sp", slot_sp)
     
     # train NMF model
     mod_ls <- trainNMF(
@@ -138,7 +157,7 @@ SPOTlight <- function(
         hvg = hvg, 
         scale = scale,
         verbose = verbose,
-        slot_sc = slot_sc,
+        assay.type = assay.type.sc,
         L1_nmf = L1_nmf,
         L2_nmf = L2_nmf,
         tol = tol,
@@ -154,13 +173,23 @@ SPOTlight <- function(
         scale = scale, 
         min_prop = min_prop, 
         verbose = verbose,
-        slot = slot_sp,
+        assay.type = assay.type.sp,
         L1_nnls_topics = L1_nnls_topics,
         L2_nnls_topics = L2_nnls_topics,
         L1_nnls_prop = L1_nnls_prop,
         L2_nnls_prop = L2_nnls_prop,
         threads = threads)
     
+    # store the results (and the model) in y
+    if (!is.null(name)) {
+        if (!(is.character(name) && length(name) == 1 &&
+            is(y, "SingleCellExperiment")))
+            stop("'name' must be a single string, and 'y' a ",
+                "SingleCellExperiment or SpatialExperiment to store ",
+                "results in.", call. = FALSE)
+        return(.store_results(y, res, name, model = mod_ls))
+    }
+
     # return list of NMF model & deconvolution matrix
     list(
         "mat" = res[["mat"]],

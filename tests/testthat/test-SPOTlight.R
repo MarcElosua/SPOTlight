@@ -354,3 +354,75 @@ test_that("SPOTlight x hvg rcpp", {
 #     .checks(res, sce)
 # })
 # 
+
+# ------------------------------------------------------------------------------
+# ----  SummarizedExperiment input and assay.type  -----------------------------
+# ------------------------------------------------------------------------------
+test_that("SPOTlight() accepts any SummarizedExperiment and assay.type", {
+    args <- list(groups = sce$type, mgs = mgs, weight_id = "weight",
+        group_id = "type", gene_id = "gene", verbose = FALSE)
+    ref <- do.call(SPOTlight, c(list(x = sce, y = spe), args))
+    se <- SummarizedExperiment::SummarizedExperiment(
+        list(raw = counts(spe)))
+    sc2 <- sce
+    SummarizedExperiment::assay(sc2, "raw") <- counts(sce)
+    res <- do.call(SPOTlight, c(list(x = sc2, y = se,
+        assay.type.sc = "raw", assay.type.sp = "raw"), args))
+    expect_equal(res$mat, ref$mat)
+    expect_error(
+        do.call(SPOTlight, c(list(x = sce, y = se), args)),
+        "Assay 'counts' not found; available assays: raw")
+})
+
+test_that("slot arguments are deprecated but still work", {
+    args <- list(groups = sce$type, mgs = mgs, weight_id = "weight",
+        group_id = "type", gene_id = "gene", verbose = FALSE)
+    ref <- do.call(SPOTlight, c(list(x = sce, y = spe), args))
+    expect_warning(
+        res <- do.call(SPOTlight, c(list(x = sce, y = spe,
+            slot_sc = "counts"), args)),
+        "'slot_sc' is deprecated; use 'assay.type.sc' instead.", fixed = TRUE)
+    expect_equal(res$mat, ref$mat)
+    expect_warning(do.call(SPOTlight, c(list(x = sce, y = spe,
+        slot_sp = "counts"), args)), "slot_sp", fixed = TRUE)
+    mod <- do.call(trainNMF, c(list(x = sce, y = rownames(spe)), args))
+    expect_warning(do.call(trainNMF, c(list(x = sce, y = rownames(spe),
+        slot_sc = "counts"), args)), "slot_sc", fixed = TRUE)
+    expect_warning(
+        runDeconvolution(spe, mod$mod, mod$topic, slot = "counts",
+            verbose = FALSE),
+        "'slot' is deprecated; use 'assay.type' instead.", fixed = TRUE)
+})
+
+# ------------------------------------------------------------------------------
+# ----  Storing results in the object  -----------------------------------------
+# ------------------------------------------------------------------------------
+test_that("results can be stored in the mixture object", {
+    args <- list(groups = sce$type, mgs = mgs, weight_id = "weight",
+        group_id = "type", gene_id = "gene", verbose = FALSE)
+    ref <- do.call(SPOTlight, c(list(x = sce, y = spe), args))
+    out <- do.call(SPOTlight, c(list(x = sce, y = spe, name = "SPOTlight"),
+        args))
+    expect_s4_class(out, "SingleCellExperiment")
+    expect_identical(colnames(out), colnames(spe))
+    expect_equal(SingleCellExperiment::reducedDim(out, "SPOTlight"),
+        ref$mat[colnames(spe), ])
+    expect_equal(out$SPOTlight_res_ss, unname(ref$res_ss[colnames(spe)]))
+    md <- S4Vectors::metadata(out)$SPOTlight
+    expect_s4_class(md$model, "SPOTlightModel")
+    expect_true(is.numeric(md$scale))
+    # existing metadata is kept
+    expect_identical(S4Vectors::metadata(out)$props,
+        S4Vectors::metadata(spe)$props)
+    # runDeconvolution() stores the same, under any name
+    dec <- runDeconvolution(spe, md$model, name = "decon", verbose = FALSE)
+    expect_equal(SingleCellExperiment::reducedDim(dec, "decon"),
+        SingleCellExperiment::reducedDim(out, "SPOTlight"))
+    expect_error(
+        runDeconvolution(counts(spe), md$model, name = "x", verbose = FALSE),
+        "'name' must be a single string")
+    expect_error(
+        do.call(SPOTlight, c(list(x = sce, y = counts(spe), name = "x"),
+            args)),
+        "'name' must be a single string")
+})

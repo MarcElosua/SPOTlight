@@ -7,33 +7,41 @@
 runDeconvolution(
   x,
   mod,
-  ref,
+  ref = NULL,
   scale = TRUE,
   min_prop = 0.01,
   verbose = TRUE,
-  slot = "counts",
+  assay.type = "counts",
   L1_nnls_topics = 0,
   L2_nnls_topics = 0,
   L1_nnls_prop = 0,
   L2_nnls_prop = 0,
   threads = 0,
-  ...
+  name = NULL,
+  ...,
+  slot
 )
 }
 \arguments{
-\item{x}{mixture dataset. Can be a numeric matrix,
-\code{SingleCellExperiment} or \code{SpatialExperiment}}
+\item{x}{mixture dataset: a numeric matrix, \code{dgCMatrix},
+\code{DelayedMatrix}, or a \code{SummarizedExperiment} such as a
+\code{SpatialExperiment}.}
 
-\item{mod}{object as obtained from trainNMF.}
+\item{mod}{the \code{\link{SPOTlightModel}} returned by \code{trainNMF()},
+or its \code{mod} element (the NMF model).}
 
 \item{ref}{object of class matrix containing the topic profiles for each cell
 type as obtained from trainNMF. Rows represent cell types and columns
-represent topics. Named topics are matched to the model by name.}
+represent topics. Named topics are matched to the model by name. Not
+needed when \code{mod} is a \code{SPOTlightModel}, whose topic profiles
+are used by default.}
 
-\item{scale}{logical specifying whether to scale single-cell counts to unit
-variance. This gives the user the option to normalize the data beforehand
-as you see fit (CPM, FPKM, ...) when passing a matrix or specifying the
-slot from where to extract the count data.}
+\item{scale}{logical specifying whether to scale the mixture counts of
+each gene to unit variance across the mixtures passed, or the named
+numeric vector of gene standard deviations returned as \code{scale} by
+an earlier call. Passing it makes the estimates of a mixture independent
+of the other mixtures deconvolved with it, e.g. when processing a
+dataset in batches.}
 
 \item{min_prop}{scalar in [0,1] setting the minimum contribution
 expected from a cell type in \code{x} to observations in \code{y}.
@@ -44,8 +52,8 @@ of accuracy. Use 0 to keep every proportion.}
 
 \item{verbose}{logical. Should information on progress be reported?}
 
-\item{slot}{If the object is of class \code{SpatialExperiment} indicates 
-matrix to use. By default "counts".}
+\item{assay.type}{name of the assay of \code{x} to use when it is a
+\code{SummarizedExperiment}. By default "counts".}
 
 \item{L1_nnls_topics, L1_nnls_prop}{LASSO penalty in [0, 1) for the NNLS
 steps that compute the topic profile of each mixture and the cell type
@@ -60,15 +68,28 @@ not a ridge penalty. By default 0.}
 \item{threads}{number of OpenMP threads to use, default 0 (all available
 threads).}
 
+\item{name}{\code{NULL} (default) to return a list, or a string to store
+the results in \code{x} (a \code{SingleCellExperiment} or
+\code{SpatialExperiment}) and return it: the proportions as
+\code{reducedDim(x, name)}, the residuals as
+\code{colData(x)[[paste0(name, "_res_ss")]]} and the gene scaling in
+\code{metadata(x)[[name]]$scale}.}
+
 \item{...}{additional parameters.}
+
+\item{slot}{Deprecated; use \code{assay.type}.}
 }
 \value{
-A list with a matrix of cell type proportions (\code{mat}, mixtures
+When \code{name} is given, \code{x} with the results stored in it
+  (see \code{name}). Otherwise a list with a matrix of cell type proportions (\code{mat}, mixtures
   by cell types; proportions below \code{min_prop} are set to 0 and the
   rest rescaled to sum to 1) and one relative residual sum of squares per mixture
   (\code{res_ss}). The latter divides the squared topic reconstruction
   error by the sum of squared observed topic coefficients, and is
-  \code{NaN} when all observed topic coefficients are zero.
+  \code{NaN} when all observed topic coefficients are zero. The third
+  element, \code{scale}, holds the gene standard deviations used to
+  scale the mixtures (\code{NULL} when \code{scale = FALSE}); pass it as
+  \code{scale} to deconvolve further mixtures on the same scale.
 }
 \description{
 This function takes in the mixture data, the trained model & the
@@ -95,6 +116,9 @@ decon <- runDeconvolution(
     x = spe,
     mod = res[["mod"]],
     ref = res[["topic"]])
+# Or pass the whole model, and store the results in the object
+spe <- runDeconvolution(spe, res, name = "SPOTlight", verbose = FALSE)
+head(SingleCellExperiment::reducedDim(spe, "SPOTlight"))
 }
 \author{
 Marc Elosua Bayes, Zach DeBruine, and Helena L Crowell

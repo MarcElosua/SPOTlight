@@ -223,3 +223,34 @@ test_that("deconvolution stays accurate with an unbalanced reference", {
     expect_lt(mean(rmse["current", ]), 0.08)
     expect_true(all(rmse["current", ] < rmse["unscaled", ] / 2))
 })
+
+test_that("a stored gene scaling makes batches independent", {
+    y <- as.matrix(counts(spe))
+    full <- runDeconvolution(y, res$mod, res$topic, verbose = FALSE)
+    expect_true(is.numeric(full$scale) && !is.null(names(full$scale)))
+    expect_true(all(names(full$scale) %in% rownames(res$mod$w)))
+    # The same spots in two batches, each scaled by the full-data scaling
+    i <- seq_len(10)
+    b1 <- runDeconvolution(y[, i], res$mod, res$topic,
+        scale = full$scale, verbose = FALSE)
+    b2 <- runDeconvolution(y[, -i], res$mod, res$topic,
+        scale = full$scale, verbose = FALSE)
+    expect_equal(rbind(b1$mat, b2$mat), full$mat)
+    expect_equal(c(b1$res_ss, b2$res_ss), full$res_ss)
+    expect_identical(b1$scale, full$scale)
+    # A single spot works with a stored scaling
+    one <- runDeconvolution(y[, 1, drop = FALSE], res$mod, res$topic,
+        scale = full$scale, verbose = FALSE)
+    expect_equal(one$mat, full$mat[1, , drop = FALSE])
+    # Without it, the estimate depends on the batch
+    alone <- runDeconvolution(y[, i], res$mod, res$topic, verbose = FALSE)
+    expect_false(isTRUE(all.equal(alone$mat, full$mat[i, ])))
+    # scale = FALSE returns no scaling; bad scalings are rejected
+    expect_null(runDeconvolution(y, res$mod, res$topic, scale = FALSE,
+        verbose = FALSE)$scale)
+    expect_error(runDeconvolution(y, res$mod, res$topic,
+        scale = unname(full$scale), verbose = FALSE))
+    g <- names(full$scale)[1]
+    expect_error(runDeconvolution(y[rownames(y) != g, ], res$mod, res$topic,
+        scale = full$scale, verbose = FALSE), "missing from 'x'")
+})

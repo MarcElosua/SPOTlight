@@ -8,22 +8,43 @@
 #'   topic profiles and returns the proportion of each cell type within each
 #'    mixture
 #'
-#' @param x mixture dataset. Can be a numeric matrix,
-#'   \code{SingleCellExperiment} or \code{SpatialExperiment}
-#' @param mod object as obtained from trainNMF.
+#' @param x mixture dataset: a numeric matrix, \code{dgCMatrix},
+#'   \code{DelayedMatrix}, or a \code{SummarizedExperiment} such as a
+#'   \code{SpatialExperiment}.
+#' @param mod the \code{\link{SPOTlightModel}} returned by \code{trainNMF()},
+#'   or its \code{mod} element (the NMF model).
 #' @param ref object of class matrix containing the topic profiles for each cell
 #'  type as obtained from trainNMF. Rows represent cell types and columns
-#'  represent topics. Named topics are matched to the model by name.
-#' @param slot If the object is of class \code{SpatialExperiment} indicates 
-#'   matrix to use. By default "counts".
+#'  represent topics. Named topics are matched to the model by name. Not
+#'  needed when \code{mod} is a \code{SPOTlightModel}, whose topic profiles
+#'  are used by default.
+#' @param assay.type name of the assay of \code{x} to use when it is a
+#'   \code{SummarizedExperiment}. By default "counts".
+#' @param slot Deprecated; use \code{assay.type}.
+#' @param scale logical specifying whether to scale the mixture counts of
+#'   each gene to unit variance across the mixtures passed, or the named
+#'   numeric vector of gene standard deviations returned as \code{scale} by
+#'   an earlier call. Passing it makes the estimates of a mixture independent
+#'   of the other mixtures deconvolved with it, e.g. when processing a
+#'   dataset in batches.
+#' @param name \code{NULL} (default) to return a list, or a string to store
+#'   the results in \code{x} (a \code{SingleCellExperiment} or
+#'   \code{SpatialExperiment}) and return it: the proportions as
+#'   \code{reducedDim(x, name)}, the residuals as
+#'   \code{colData(x)[[paste0(name, "_res_ss")]]} and the gene scaling in
+#'   \code{metadata(x)[[name]]$scale}.
 #' @inheritParams SPOTlight
 #'
-#' @return A list with a matrix of cell type proportions (\code{mat}, mixtures
+#' @return When \code{name} is given, \code{x} with the results stored in it
+#'   (see \code{name}). Otherwise a list with a matrix of cell type proportions (\code{mat}, mixtures
 #'   by cell types; proportions below \code{min_prop} are set to 0 and the
 #'   rest rescaled to sum to 1) and one relative residual sum of squares per mixture
 #'   (\code{res_ss}). The latter divides the squared topic reconstruction
 #'   error by the sum of squared observed topic coefficients, and is
-#'   \code{NaN} when all observed topic coefficients are zero.
+#'   \code{NaN} when all observed topic coefficients are zero. The third
+#'   element, \code{scale}, holds the gene standard deviations used to
+#'   scale the mixtures (\code{NULL} when \code{scale = FALSE}); pass it as
+#'   \code{scale} to deconvolve further mixtures on the same scale.
 #'
 #' @author Marc Elosua Bayes, Zach DeBruine, and Helena L Crowell
 #'
@@ -47,6 +68,9 @@
 #'     x = spe,
 #'     mod = res[["mod"]],
 #'     ref = res[["topic"]])
+#' # Or pass the whole model, and store the results in the object
+#' spe <- runDeconvolution(spe, res, name = "SPOTlight", verbose = FALSE)
+#' head(SingleCellExperiment::reducedDim(spe, "SPOTlight"))
 NULL
 
 #' @rdname runDeconvolution
@@ -55,32 +79,47 @@ NULL
 runDeconvolution <- function(
     x,
     mod,
-    ref,
+    ref = NULL,
     scale = TRUE,
     min_prop = 0.01,
     verbose = TRUE,
-    slot = "counts",
+    assay.type = "counts",
     L1_nnls_topics = 0,
     L2_nnls_topics = 0,
     L1_nnls_prop = 0,
     L2_nnls_prop = 0,
     threads = 0,
-    ...) {
+    name = NULL,
+    ...,
+    slot) {
+    if (!missing(slot))
+        assay.type <- .deprecated_arg("slot", "assay.type", slot)
+
+    # A whole model carries its own topic profiles
+    if (is(mod, "SPOTlightModel")) {
+        if (is.null(ref))
+            ref <- mod$topic
+        mod <- mod$mod
+    }
+    if (is.null(ref))
+        stop("'ref' is needed unless 'mod' is a SPOTlightModel.",
+            call. = FALSE)
 
     # Class checks
     stopifnot(
         # Check x inputs
-        is.matrix(x) | is(x, "DelayedMatrix") | is(x, "dgCMatrix") |
-            is(x, "SingleCellExperiment") |
-            is(x, "SpatialExperiment"),
+        is.matrix(x) || is(x, "DelayedMatrix") || is(x, "dgCMatrix") ||
+            is(x, "SummarizedExperiment"),
         # Check mod inputs
         is.list(mod),
         # check ref
         is.matrix(ref),
-        # Check slot name
-        is.character(slot), length(slot) == 1,
-        # Check scale and verbose
-        is.logical(scale), length(scale) == 1,
+        # Check assay name
+        is.character(assay.type), length(assay.type) == 1,
+        # Check scale (a flag or a stored gene scaling) and verbose
+        (is.logical(scale) && length(scale) == 1 && !is.na(scale)) ||
+            (is.numeric(scale) && !is.null(names(scale)) &&
+                all(is.finite(scale) & scale > 0)),
         is.logical(verbose), length(verbose) == 1,
         # Check min_prop numeric
         is.numeric(min_prop), length(min_prop) == 1,
@@ -92,9 +131,16 @@ runDeconvolution <- function(
     .check_penalty(L2_nnls_prop, "L2_nnls_prop")
     .check_count(threads, "threads")
 
+    if (!is.null(name) && !(is.character(name) && length(name) == 1 &&
+        is(x, "SingleCellExperiment")))
+        stop("'name' must be a single string, and 'x' a ",
+            "SingleCellExperiment or SpatialExperiment to store results in.",
+            call. = FALSE)
+    obj <- x
+
     # Extract expression matrix
     if (!is.matrix(x))
-        x <- .extract_counts(x, slot)
+        x <- .extract_counts(x, assay.type)
 
     # Get topic profiles for mixtures
     mat <- .pred_hp(
@@ -149,6 +195,9 @@ runDeconvolution <- function(
     residuals <- mat - crossprod(ref_scale, pred)
     err <- colSums(residuals^2) / colSums(mat^2)
 
-    return(list("mat" = t(res), "res_ss" = err))
+    out <- list("mat" = t(res), "res_ss" = err, "scale" = attr(mat, "scale"))
+    if (!is.null(name))
+        return(.store_results(obj, out, name))
+    return(out)
 }
 

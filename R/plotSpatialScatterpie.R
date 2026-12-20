@@ -16,7 +16,10 @@
 #'   \code{image_id}.
 #' @param y Matrix or dataframe containing the deconvoluted spots. rownames
 #'   need to be the spot barcodes to match to x. It can contain more spots
-#'   than \code{x}, e.g. all samples of a multi-sample object.
+#'   than \code{x}, e.g. all samples of a multi-sample object. For a
+#'   SpatialExperiment \code{x}, \code{y} can also be the name of the
+#'   \code{reducedDim} holding the proportions; by default "SPOTlight",
+#'   as stored by \code{runDeconvolution(name = "SPOTlight")}.
 #' @param img Logical TRUE or FALSE indicating whether to plot the image or not.
 #'   Objects of classes accepted by \code{plotImage} can also be passed and
 #'   that image will be used. By default FALSE.
@@ -80,7 +83,7 @@ NULL
 #' @export
 plotSpatialScatterpie <- function(
     x,
-    y,
+    y = NULL,
     cell_types = colnames(y),
     img = FALSE,
     slice = NULL,
@@ -92,6 +95,20 @@ plotSpatialScatterpie <- function(
     ...) {
     # Check necessary packages are installed and if not STOP
     .test_installed("scatterpie")
+
+    # Proportions stored in the object by runDeconvolution(name = ...)
+    if (is.null(y))
+        y <- "SPOTlight"
+    if (is.character(y) && length(y) == 1) {
+        if (!is(x, "SingleCellExperiment") ||
+            !y %in% SingleCellExperiment::reducedDimNames(x)) {
+            msg <- paste(
+                "'y' must be a matrix of proportions, or the name of a",
+                "reducedDim of 'x' holding them ('%s' not found).")
+            stop(sprintf(msg, y), call. = FALSE)
+        }
+        y <- SingleCellExperiment::reducedDim(x, y)
+    }
 
     # Class checks
     stopifnot(

@@ -8,19 +8,22 @@
 #'   takes in single cell expression data, trains the model and learns topic
 #'    profiles for each cell type
 #' 
-#' @param x single-cell dataset. Can be a numeric matrix, Can be a
-#'   numeric matrix or \code{SingleCellExperiment}.
 #' @param y Null if you want to train the model with all the genes in the SC
 #'    data or a character vector with the rownames of the mixture dataset to 
 #'    subset the gene set used to the intersection between them.
-#' @param slot_sc If the object is of class \code{SingleCellExperiment} 
-#'   indicates matrix to use. By default "counts".
+#' @param x single-cell dataset: a numeric matrix, \code{dgCMatrix},
+#'   \code{DelayedMatrix}, or a \code{SummarizedExperiment} such as a
+#'   \code{SingleCellExperiment}.
+#' @param assay.type name of the assay of \code{x} to use when it is a
+#'   \code{SummarizedExperiment}. By default "counts".
+#' @param slot_sc Deprecated; use \code{assay.type}.
 
 #' @inheritParams SPOTlight
 #'
-#' @return a list where the first element is a list with the NMF model
-#'   information and the second is a matrix containing the topic profiles
-#'   learnt per cell type. Topic k (\code{topic_k}) is seeded with the
+#' @return a \code{\link{SPOTlightModel}}: a list where the first element
+#'   (\code{mod}) is a list with the NMF model information and the second
+#'   (\code{topic}) is a matrix containing the topic profiles learnt per
+#'   cell type. Topic k (\code{topic_k}) is seeded with the
 #'   markers of the k-th cell type in sorted order, i.e. the k-th row of the
 #'   topic profile matrix. The model also holds the number of iterations
 #'   run (\code{iter}) and the tolerance reached (\code{tol}); a warning is
@@ -71,8 +74,11 @@ trainNMF <- function(
     tol = 1e-05,
     maxit = 100,
     threads = 0,
-    slot_sc = "counts",
-    ...) {
+    assay.type = "counts",
+    ...,
+    slot_sc) {
+    if (!missing(slot_sc))
+        assay.type <- .deprecated_arg("slot_sc", "assay.type", slot_sc)
     
     if (is.null(n_top))
         n_top <- max(table(mgs[[group_id]]))
@@ -85,9 +91,9 @@ trainNMF <- function(
     }
     
     stopifnot(
-        is.numeric(x) | is(x, "dgCMatrix") |
-            is(x, "SingleCellExperiment") |
-            is(x, "DelayedMatrix"), 
+        is.numeric(x) || is(x, "dgCMatrix") ||
+            is(x, "SummarizedExperiment") || is(x, "DelayedMatrix"),
+        is.character(assay.type), length(assay.type) == 1,
         (is.vector(y) & is.character(y)) | is.null(y),
         is.character(ids), length(ids) == 3, ids %in% names(mgs),
         is.null(groups) | length(groups) == ncol(x),
@@ -117,7 +123,7 @@ trainNMF <- function(
 
     # Extract expression matrices for x and y
     if (!is.matrix(x) & !is(x, "dgCMatrix"))
-        x <- .extract_counts(x, slot_sc)
+        x <- .extract_counts(x, assay.type)
     
     # Make sure matrix is sparse
     # convert matrix to dgCMatrix, 
@@ -202,5 +208,9 @@ trainNMF <- function(
     # get topic profiles per cell type
     topic <- .topic_profiles(mod, groups)
 
-    return(list("mod" = mod, "topic" = topic))
+    params <- list(
+        n_top = n_top, scale = scale, hvg = length(hvg),
+        L1_nmf = L1_nmf, L2_nmf = L2_nmf, tol = tol, maxit = maxit,
+        n_cells = table(groups))
+    return(.SPOTlightModel(mod, topic, params))
 }

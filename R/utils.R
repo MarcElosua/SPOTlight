@@ -1,15 +1,22 @@
 #' @importFrom methods as is
 #' @importFrom sparseMatrixStats rowSds
 .scale_uv <- function(x) {
+    # Scale by gene (each row by its sd) for unit variance
+    x / .gene_sds(x)
+}
+
+# Standard deviation of each gene (row), named by gene
+.gene_sds <- function(x) {
     if (ncol(x) < 2)
         stop("Scaling to unit variance needs at least 2 columns (cells or ",
-            "spots); got ", ncol(x), ". Use scale = FALSE for a single one.")
+            "spots); got ", ncol(x), ". Use scale = FALSE, or pass the ",
+            "'scale' returned by an earlier runDeconvolution() call.")
     sds <- rowSds(x, na.rm = TRUE)
     # A gene with the same value everywhere has sd 0: leave it unscaled
     # rather than dividing by 0.
     sds[sds == 0] <- 1
-    # Scale by gene (each row by its sd) for unit variance
-    x / sds
+    names(sds) <- rownames(x)
+    sds
 }
 
 # Set proportions below 'min_prop' to 0 and rescale each column (mixture) to
@@ -45,6 +52,27 @@
         stop(sprintf(msg, weight_id), call. = FALSE)
     }
     invisible(TRUE)
+}
+
+# Store deconvolution results in a SingleCellExperiment (or subclass):
+# proportions as a reducedDim, residuals in colData, scaling in metadata
+#' @importFrom SingleCellExperiment reducedDim<-
+.store_results <- function(x, res, name, model = NULL) {
+    .test_installed(c("SummarizedExperiment", "S4Vectors"))
+    mat <- res$mat[colnames(x), , drop = FALSE]
+    reducedDim(x, name) <- mat
+    x[[paste0(name, "_res_ss")]] <- unname(res$res_ss[colnames(x)])
+    md <- S4Vectors::metadata(x)
+    md[[name]] <- list(scale = res$scale, model = model)
+    S4Vectors::metadata(x) <- md
+    x
+}
+
+# Map a deprecated argument onto its replacement, with a warning
+.deprecated_arg <- function(old, new, value) {
+    warning(sprintf("'%s' is deprecated; use '%s' instead.", old, new),
+        call. = FALSE)
+    value
 }
 
 # Check that x is a single whole number >= lower
@@ -186,17 +214,29 @@
         L1_nnls = 0, L2_nnls = 0, threads = 0
     ) {
     W <- mod$w
-    # remove all genes that are all 0s
-    g0 <- rowSums2(x) > 0
-    # Return a warning about genes being removed
-    if (!all(g0) & verbose)
-        message("Removing genes in mixture matrix that are all 0s")
-    x <- x[g0, , drop = FALSE]
-    
-    # Subset to shared genes between SP and SC
-    if (verbose)
-        message("Keep intersection of genes between W and mixture matrix")
-    gi <- intersect(rownames(W), rownames(x))
+    if (is.numeric(scale)) {
+        # Reuse a stored gene scaling: same genes and same scale for every
+        # batch of mixtures, so a mixture's estimate does not depend on the
+        # other mixtures passed with it.
+        gi <- intersect(names(scale), rownames(W))
+        miss <- setdiff(gi, rownames(x))
+        if (length(miss))
+            stop(sprintf("%d gene(s) of 'scale' are missing from 'x', e.g. %s.",
+                length(miss), sQuote(miss[1], FALSE)))
+        sds <- scale[gi]
+    } else {
+        # remove all genes that are all 0s
+        g0 <- rowSums2(x) > 0
+        # Return a warning about genes being removed
+        if (!all(g0) & verbose)
+            message("Removing genes in mixture matrix that are all 0s")
+        x <- x[g0, , drop = FALSE]
+        # Subset to shared genes between SP and SC
+        if (verbose)
+            message("Keep intersection of genes between W and mixture matrix")
+        gi <- intersect(rownames(W), rownames(x))
+        sds <- NULL
+    }
     x <- x[gi, , drop = FALSE]
     W <- W[gi, , drop = FALSE]
     
@@ -206,9 +246,10 @@
             "Insufficient number of features, <10, shared",
             " between trained model and mixture dataset.")
     }
-    if (scale) {
-        x <- .scale_uv(x)
-    }
+    if (isTRUE(scale))
+        sds <- .gene_sds(x)
+    if (!is.null(sds))
+        x <- x / sds
     
     # NNLS projection of each mixture onto the topics
     y <- predict_nmf(as(x, "dgCMatrix"), t(W), L1_nnls, L2_nnls, threads)
@@ -216,6 +257,8 @@
     # Assign names
     rownames(y) <- rownames(mod$h)
     colnames(y) <- colnames(x)
+    # Keep the gene scaling used, so later batches can reuse it
+    attr(y, "scale") <- sds
     return(y)
 }
 
@@ -237,24 +280,21 @@
 # Helper function to substitute the S4 method.
 # This function takes in an object of class accepted in SPOTlight, it
 # extracts the count/expression matrix specified and returns a matrix
-.extract_counts <- function(x, slot) {
+.extract_counts <- function(x, assay.type = "counts") {
     # Iterate over all the accepted classes and return expression matrix
 
-    # Extract count matrix from object
-    if (is(x, "SpatialExperiment") | is(x, "SingleCellExperiment")) {
+    # Extract count matrix from object (SummarizedExperiment and subclasses,
+    # e.g. SingleCellExperiment and SpatialExperiment)
+    if (is(x, "SummarizedExperiment")) {
         .test_installed(c("SummarizedExperiment"))
-        
-        # Stop if there are no images or the name selected doesn't exist
-        stopifnot(
-            # Stop if there are no images
-            !is.null(SummarizedExperiment::assayNames(x)),
-            # Stop if the image doesn't exist
-            slot %in% SummarizedExperiment::assayNames(x),
-            # Return error if there are no colnames in the object
-            !is.null(colnames(x))
-        )
-        ## Extract SCE-SE coordinates
-        x <- SummarizedExperiment::assay(x, slot)
+        an <- SummarizedExperiment::assayNames(x)
+        if (!assay.type %in% an)
+            stop(sprintf("Assay '%s' not found; available assays: %s.",
+                assay.type, if (length(an)) toString(an) else "none"),
+                call. = FALSE)
+        if (is.null(colnames(x)))
+            stop("'x' needs column names (cell or spot IDs).", call. = FALSE)
+        x <- SummarizedExperiment::assay(x, assay.type)
     }
     
     # Process expression matrix
@@ -268,9 +308,9 @@
     } else if (is(x, "dgCMatrix") | is.matrix(x)) {
         x
     } else {
-        stop("Couldn't extract counts. Please check class(x) is a
-        SingleCellExpriment, SpatialExperiment, matrix, DelayedMatrix
-        or dgCMatrix.")
+        stop("Couldn't extract counts. 'x' must be a SummarizedExperiment ",
+            "(e.g. SingleCellExperiment, SpatialExperiment), matrix, ",
+            "DelayedMatrix or dgCMatrix.")
     }
     return(x)
     

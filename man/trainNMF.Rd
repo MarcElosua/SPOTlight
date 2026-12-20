@@ -21,13 +21,15 @@ trainNMF(
   tol = 1e-05,
   maxit = 100,
   threads = 0,
-  slot_sc = "counts",
-  ...
+  assay.type = "counts",
+  ...,
+  slot_sc
 )
 }
 \arguments{
-\item{x}{single-cell dataset. Can be a numeric matrix, Can be a
-numeric matrix or \code{SingleCellExperiment}.}
+\item{x}{single-cell dataset: a numeric matrix, \code{dgCMatrix},
+\code{DelayedMatrix}, or a \code{SummarizedExperiment} such as a
+\code{SingleCellExperiment}.}
 
 \item{y}{Null if you want to train the model with all the genes in the SC
 data or a character vector with the rownames of the mixture dataset to 
@@ -57,7 +59,7 @@ By default NULL.}
 \item{scale}{logical specifying whether to scale single-cell counts to unit
 variance. This gives the user the option to normalize the data beforehand
 as you see fit (CPM, FPKM, ...) when passing a matrix or specifying the
-slot from where to extract the count data.}
+assay to use (see \code{assay.type.sc}).}
 
 \item{verbose}{logical. Should information on progress be reported?}
 
@@ -79,15 +81,18 @@ given if the model has not converged (see \code{tol}) by then.}
 \item{threads}{number of OpenMP threads to use, default 0 (all available
 threads).}
 
-\item{slot_sc}{If the object is of class \code{SingleCellExperiment} 
-indicates matrix to use. By default "counts".}
+\item{assay.type}{name of the assay of \code{x} to use when it is a
+\code{SummarizedExperiment}. By default "counts".}
 
 \item{...}{additional parameters.}
+
+\item{slot_sc}{Deprecated; use \code{assay.type}.}
 }
 \value{
-a list where the first element is a list with the NMF model
-  information and the second is a matrix containing the topic profiles
-  learnt per cell type. Topic k (\code{topic_k}) is seeded with the
+a \code{\link{SPOTlightModel}}: a list where the first element
+  (\code{mod}) is a list with the NMF model information and the second
+  (\code{topic}) is a matrix containing the topic profiles learnt per
+  cell type. Topic k (\code{topic_k}) is seeded with the
   markers of the k-th cell type in sorted order, i.e. the k-th row of the
   topic profile matrix. The model also holds the number of iterations
   run (\code{iter}) and the tolerance reached (\code{tol}); a warning is

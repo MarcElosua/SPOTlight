@@ -8,8 +8,8 @@ plotTopicProfiles(x, y, facet = FALSE, min_prop = 0.01, ncol = NULL)
 }
 \arguments{
 \item{x}{the NMF model: the \code{NMF} element of the list returned by
-\code{SPOTlight()}, or the \code{mod} element of the list returned by
-\code{trainNMF()}.}
+\code{SPOTlight()}, or the \code{\link{SPOTlightModel}} returned by
+\code{trainNMF()} (or its \code{mod} element).}
 
 \item{y}{vector of group labels, one per cell used to train the model
 (length \code{ncol(x$h)}).}
