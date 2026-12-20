@@ -26,10 +26,13 @@
 #'  group. By default NULL uses all the marker genes to initialize the model.
 #' @param slot_sc,slot_sp If the object is of class \code{SingleCellExperiment}
 #'   indicates matrix to use. By default "counts".
-#' @param L1_nmf LASSO penalty in the range (0, 1] for NMF,
-#'   larger values increase sparsity of each factor
-#' @param L2_nmf RUDGE penalty >0 for NMF,
-#'  larger values increase angle between factors and thus sparsity.
+#' @param L1_nmf LASSO penalty in [0, 1) for NMF. It is subtracted from the
+#'   right-hand side of each least-squares update, so larger values make
+#'   each factor sparser. By default 0.
+#' @param L2_nmf penalty in [0, 1) for NMF. The diagonal of the Gram matrix
+#'   is multiplied by \code{1 - L2_nmf} (as in RcppML), which increases the
+#'   angle between factors and so their distinctness. This is not a ridge
+#'   penalty. By default 0.
 #' @param tol tolerance of the NMF model at convergence, the Pearson correlation 
 #'   distance between models across consecutive iterations (1e-5 is publication quality)
 #' @param maxit maximum number of NMF iterations for fitting
@@ -38,12 +41,14 @@
 #' @param min_prop scalar in [0,1] setting the minimum contribution
 #'   expected from a cell type in \code{x} to observations in \code{y}.
 #'   By default 0.
-#' @param L1_nnls_topics,L1_nnls_prop LASSO penalty in the range (0, 1] for NNLS
-#'   when computing cell type topic profiles and cell type proportions
-#'   respectively. Larger values remove "noisy" contributions more aggressively.
-#' @param L2_nnls_topics,L2_nnls_prop RIDGE penalty >0 for NNLS when computing
-#'   cell type topic profiles and cell type proportions respectively.
-#'   Larger values remove "noisy" contributions more aggressively.
+#' @param L1_nnls_topics,L1_nnls_prop LASSO penalty in [0, 1) for the NNLS
+#'   steps that compute the topic profile of each mixture and the cell type
+#'   proportions, respectively. Larger values remove "noisy" contributions
+#'   more aggressively. By default 0.
+#' @param L2_nnls_topics,L2_nnls_prop penalty in [0, 1) for the same NNLS
+#'   steps. As for \code{L2_nmf}, the Gram diagonal is multiplied by
+#'   \code{1 - L2}, so larger values favour distinct contributions. This is
+#'   not a ridge penalty. By default 0.
 #' @param ... additional parameters.
 #'
 #' @return a numeric matrix with rows corresponding to samples

@@ -11,6 +11,17 @@
     x / sds
 }
 
+# Check that a penalty passed to the NMF or NNLS solver lies in [0, 1).
+# The C++ solvers multiply the Gram diagonal by (1 - L2), so L2 = 1 would
+# divide by zero.
+.check_penalty <- function(x, name) {
+    ok <- is.numeric(x) && length(x) == 1 && !is.na(x) && x >= 0 && x < 1
+    if (!ok)
+        stop(sprintf("'%s' must be a single number in [0, 1); got %s.",
+            name, paste(format(x), collapse = ", ")), call. = FALSE)
+    invisible(TRUE)
+}
+
 #' @importFrom Matrix Matrix
 .init_nmf <- function(x,
     groups,

@@ -121,3 +121,23 @@ test_that(".scale_uv() leaves constant genes finite", {
     expect_identical(y["g1", ], x["g1", ])
     expect_equal(stats::sd(y["g2", ]), 1)
 })
+
+test_that("NNLS penalties outside [0, 1) are rejected", {
+    run <- function(...) runDeconvolution(
+        spe, res[["mod"]], res[["topic"]], verbose = FALSE, ...)
+    for (arg in c("L1_nnls_topics", "L2_nnls_topics",
+        "L1_nnls_prop", "L2_nnls_prop")) {
+        for (bad in list(1, -0.1, NA_real_, c(0.1, 0.2), "0.1")) {
+            args <- stats::setNames(list(bad), arg)
+            expect_error(do.call(run, args), arg, fixed = TRUE)
+        }
+    }
+    # Values inside the range give finite proportions
+    decon <- run(L2_nnls_prop = 0.5, L1_nnls_topics = 0.1)
+    expect_true(all(is.finite(decon$mat)))
+})
+
+test_that("predict_nmf() rejects penalties outside [0, 1)", {
+    a <- as(as.matrix(counts(spe))[rownames(res$mod$w), ], "dgCMatrix")
+    expect_error(predict_nmf(a, t(res$mod$w), 0, 1, 1), "[0, 1)", fixed = TRUE)
+})

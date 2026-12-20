@@ -59,11 +59,14 @@ slot from where to extract the count data.}
 
 \item{verbose}{logical. Should information on progress be reported?}
 
-\item{L1_nmf}{LASSO penalty in the range (0, 1] for NMF,
-larger values increase sparsity of each factor}
+\item{L1_nmf}{LASSO penalty in [0, 1) for NMF. It is subtracted from the
+right-hand side of each least-squares update, so larger values make
+each factor sparser. By default 0.}
 
-\item{L2_nmf}{RUDGE penalty >0 for NMF,
-larger values increase angle between factors and thus sparsity.}
+\item{L2_nmf}{penalty in [0, 1) for NMF. The diagonal of the Gram matrix
+is multiplied by \code{1 - L2_nmf} (as in RcppML), which increases the
+angle between factors and so their distinctness. This is not a ridge
+penalty. By default 0.}
 
 \item{tol}{tolerance of the NMF model at convergence, the Pearson correlation 
 distance between models across consecutive iterations (1e-5 is publication quality)}
