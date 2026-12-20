@@ -85,6 +85,10 @@ runDeconvolution <- function(
         is.numeric(min_prop), length(min_prop) == 1,
         min_prop >= 0, min_prop <= 1
     )
+    .check_penalty(L1_nnls_topics, "L1_nnls_topics")
+    .check_penalty(L2_nnls_topics, "L2_nnls_topics")
+    .check_penalty(L1_nnls_prop, "L1_nnls_prop")
+    .check_penalty(L2_nnls_prop, "L2_nnls_prop")
 
     # Extract expression matrix
     if (!is.matrix(x))
@@ -96,20 +100,23 @@ runDeconvolution <- function(
         L1_nnls = L1_nnls_topics, L2_nnls = L2_nnls_topics, threads = threads)
     
     if (verbose) message("Deconvoluting mixture data...")
-    if (ncol(ref) != nrow(mat))
-        stop(sprintf(paste(
-            "'ref' has %d columns but the model has %d topics.",
-            "'ref' must have one column per model topic, as returned by",
-            "trainNMF()."), ncol(ref), nrow(mat)))
+    if (ncol(ref) != nrow(mat)) {
+        msg <- paste(
+            "'ref' has %d columns but the model has %d topics. 'ref' must",
+            "have one column per model topic, as returned by trainNMF().")
+        stop(sprintf(msg, ncol(ref), nrow(mat)))
+    }
     topics <- rownames(mat)
     if (!is.null(topics) && !is.null(colnames(ref))) {
         if (anyNA(topics) || anyNA(colnames(ref)) || anyDuplicated(topics) ||
-            anyDuplicated(colnames(ref)) || !setequal(colnames(ref), topics))
-            stop(sprintf(paste(
+            anyDuplicated(colnames(ref)) || !setequal(colnames(ref), topics)) {
+            msg <- paste(
                 "The column names of 'ref' must uniquely match the model",
                 "topics (%s). Rename the columns to rownames(mod$h), or",
                 "remove them with colnames(ref) <- NULL to match topics by",
-                "position."), paste(topics, collapse = ", ")))
+                "position.")
+            stop(sprintf(msg, toString(topics)))
+        }
         ref <- ref[, topics, drop = FALSE]
     }
 

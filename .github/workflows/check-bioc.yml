@@ -32,6 +32,10 @@ jobs:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
       NOT_CRAN: true
+      # R 4.6 overlaps two Bioconductor releases. Without this, pak resolves
+      # against Bioconductor 3.23 and compiles BiocParallel 1.46.0, which
+      # fails with BH 1.93 on Linux. (Same change as PR #125.)
+      R_BIOC_VERSION: "3.24"
 
     steps:
       - uses: actions/checkout@v4

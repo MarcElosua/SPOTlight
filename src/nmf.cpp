@@ -163,6 +163,8 @@ void c_predict(spmat A, const Eigen::MatrixXd& w, Eigen::MatrixXd& h, const doub
 
 //[[Rcpp::export(rng = FALSE)]]
 Eigen::MatrixXd predict_nmf(Rcpp::S4& A_, Eigen::MatrixXd& w, const double L1, const double L2, const int threads) {
+    if (L1 >= 1 || L2 >= 1 || L1 < 0 || L2 < 0)
+        Rcpp::stop("L1 and L2 must be in the range [0, 1)");
     spmat A(A_);
     Eigen::MatrixXd h(w.rows(), A.cols());
     if (w.rows() == A.rows() && w.cols() != A.rows())
@@ -180,7 +182,7 @@ Rcpp::List run_nmf(const Rcpp::S4& A_, const Rcpp::S4& At_, const double tol, co
 
     // check validity of parameters
     if (L1 >= 1 || L2 >= 1 || L1 < 0 || L2 < 0)
-        Rcpp::stop("L1 and L2 must be strictly in the range (0,1]");
+        Rcpp::stop("L1 and L2 must be in the range [0, 1)");
 
     if (A.rows() != At.cols() || A.cols() != At.rows())
         Rcpp::stop("A and At are not transpose-identical");

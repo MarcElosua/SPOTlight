@@ -44,13 +44,15 @@ By default 0.}
 \item{slot}{If the object is of class \code{SpatialExperiment} indicates 
 matrix to use. By default "counts".}
 
-\item{L1_nnls_topics, L1_nnls_prop}{LASSO penalty in the range (0, 1] for NNLS
-when computing cell type topic profiles and cell type proportions
-respectively. Larger values remove "noisy" contributions more aggressively.}
+\item{L1_nnls_topics, L1_nnls_prop}{LASSO penalty in [0, 1) for the NNLS
+steps that compute the topic profile of each mixture and the cell type
+proportions, respectively. Larger values remove "noisy" contributions
+more aggressively. By default 0.}
 
-\item{L2_nnls_topics, L2_nnls_prop}{RIDGE penalty >0 for NNLS when computing
-cell type topic profiles and cell type proportions respectively.
-Larger values remove "noisy" contributions more aggressively.}
+\item{L2_nnls_topics, L2_nnls_prop}{penalty in [0, 1) for the same NNLS
+steps. As for \code{L2_nmf}, the Gram diagonal is multiplied by
+\code{1 - L2}, so larger values favour distinct contributions. This is
+not a ridge penalty. By default 0.}
 
 \item{threads}{number of threads to use, default 0 (all threads)}
 
