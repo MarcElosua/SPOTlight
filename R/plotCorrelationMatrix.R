@@ -83,7 +83,7 @@ plotCorrelationMatrix <- function(
         # return error if there are NAs in x
         if (NA %in% x)
             stop("There are NAs in x, please consider passing na.omit(x)",
-                 " to the x argument")
+                " to the x argument")
         corr <- cor(x, method = cor.method)
 
         # Compute correlation P-value

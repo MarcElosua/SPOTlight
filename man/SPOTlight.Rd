@@ -93,8 +93,9 @@ given if the model has not converged (see \code{tol}) by then.}
 \item{threads}{number of OpenMP threads to use, default 0 (all available
 threads).}
 
-\item{tol}{tolerance of the NMF model at convergence, the Pearson correlation 
-distance between models across consecutive iterations (1e-5 is publication quality)}
+\item{tol}{tolerance of the NMF model at convergence, the Pearson
+correlation distance between models across consecutive iterations
+(1e-5 is publication quality).}
 
 \item{L1_nnls_topics, L1_nnls_prop}{LASSO penalty in [0, 1) for the NNLS
 steps that compute the topic profile of each mixture and the cell type

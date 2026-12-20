@@ -86,8 +86,8 @@ trainNMF <- function(
     
     # convert mgs to dataframe if it is not already
     if (!is.data.frame(mgs)) {
-      # check.names=FALSE to ensure the ids specified by the user are unchanged
-      mgs <- data.frame(mgs, check.names = FALSE)
+        # check.names = FALSE keeps the column names given by the user
+        mgs <- data.frame(mgs, check.names = FALSE)
     }
     
     stopifnot(
