@@ -9,6 +9,7 @@
 #'   Code that uses \code{res$mod} or \code{res[["topic"]]} keeps working,
 #'   and the whole object can be passed to \code{runDeconvolution()}.
 #'
+#' @slot .Data the list of elements, \code{mod} and \code{topic}.
 #' @slot params list of training parameters and the number of cells per
 #'   cell type.
 #' @slot version character string, the SPOTlight version that trained the

@@ -27,6 +27,8 @@
 \section{Slots}{
 
 \describe{
+\item{\code{.Data}}{the list of elements, \code{mod} and \code{topic}.}
+
 \item{\code{params}}{list of training parameters and the number of cells per
 cell type.}
 
