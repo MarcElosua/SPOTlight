@@ -97,30 +97,6 @@ void scale(Eigen::MatrixXd& w, Eigen::VectorXd& d) {
             w(i, j) /= d(i);
 };
 
-// calculate sort index of vector "d" in decreasing order
-inline std::vector<int> sort_index(const Eigen::VectorXd& d) {
-    std::vector<int> idx(d.size());
-    std::iota(idx.begin(), idx.end(), 0);
-    sort(idx.begin(), idx.end(), [&d](size_t i1, size_t i2) { return d[i1] > d[i2]; });
-    return idx;
-}
-
-// reorder rows in dynamic matrix "x" by integer vector "ind"
-inline Eigen::MatrixXd reorder_rows(const Eigen::MatrixXd& x, const std::vector<int>& ind) {
-    Eigen::MatrixXd x_reordered(x.rows(), x.cols());
-    for (unsigned int i = 0; i < ind.size(); ++i)
-        x_reordered.row(i) = x.row(ind[i]);
-    return x_reordered;
-}
-
-// reorder elements in vector "x" by integer vector "ind"
-inline Eigen::VectorXd reorder(const Eigen::VectorXd& x, const std::vector<int>& ind) {
-    Eigen::VectorXd x_reordered(x.size());
-    for (unsigned int i = 0; i < ind.size(); ++i)
-        x_reordered(i) = x(ind[i]);
-    return x_reordered;
-}
-
 // NNLS SOLVER
 // optimized and modified from github.com/linxihui/NNLM "c_nnls" function
 inline void nnls(Eigen::MatrixXd& a, Eigen::VectorXd& b, Eigen::MatrixXd& h, const size_t sample) {
@@ -212,11 +188,8 @@ Rcpp::List run_nmf(const Rcpp::S4& A_, const Rcpp::S4& At_, const double tol, co
         Rcpp::checkUserInterrupt();
     }
 
-    // sort factors in the model by diagonal weight
-    std::vector<int> indx = sort_index(d);
-    w = reorder_rows(w, indx);
-    d = reorder(d, indx);
-    h = reorder_rows(h, indx);
+    // Factors are not re-sorted by d: topic k stays the one seeded with
+    // cell type k, so topics can be read as cell-type signatures.
 
     return Rcpp::List::create(
         Rcpp::Named("w") = w.transpose(),

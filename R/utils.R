@@ -59,7 +59,9 @@
 
     ng <- nrow(x)
     nc <- ncol(x)
-    names(ks) <- ks <- unique(groups)
+    # Same order as split(), used by .topic_profiles(): topic k is seeded
+    # with the k-th cell type in sorted order.
+    names(ks) <- ks <- levels(factor(groups))
 
     # subset 'n_top' features
     mgs <- split(mgs, mgs[[group_id]])

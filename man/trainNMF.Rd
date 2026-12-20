@@ -83,7 +83,9 @@ indicates matrix to use. By default "counts".}
 \value{
 a list where the first element is a list with the NMF model
   information and the second is a matrix containing the topic profiles
-  learnt per cell type.
+  learnt per cell type. Topic k (\code{topic_k}) is seeded with the
+  markers of the k-th cell type in sorted order, i.e. the k-th row of the
+  topic profile matrix.
 }
 \description{
 This is the training function used by SPOTLight. This function

@@ -228,3 +228,25 @@ test_that("NMF penalties outside [0, 1) are rejected", {
         expect_error(do.call(trainNMF, args), arg, fixed = TRUE)
     }
 })
+
+test_that("topic k is the topic seeded with the k-th cell type", {
+    set.seed(11)
+    sc <- mockSC(ng = 300, nc = 30, nt = 5)
+    # labels in non-sorted order of appearance
+    lab <- c(type1 = "e", type2 = "c", type3 = "a", type4 = "d", type5 = "b")
+    sc$type <- unname(lab[as.character(sc$type)])
+    mk <- getMGS(sc)
+    fit <- trainNMF(sc, groups = sc$type, mgs = mk, group_id = "type",
+        verbose = FALSE)
+    topic <- fit$topic
+    expect_identical(rownames(topic), sort(unique(sc$type)))
+    # each cell type loads most on its own topic
+    expect_identical(unname(max.col(topic)), seq_len(nrow(topic)))
+    # and the basis of topic k is largest on the markers of type k
+    for (k in seq_len(nrow(topic))) {
+        g <- mk$gene[mk$type == rownames(topic)[k]]
+        g <- intersect(g, rownames(fit$mod$w))
+        best <- max.col(fit$mod$w[g, , drop = FALSE])
+        expect_true(mean(best == k) > 0.5)
+    }
+})
