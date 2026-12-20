@@ -40,10 +40,9 @@ matrix, \code{dgCMatrix}, \code{DelayedMatrix}, or a
 \code{SummarizedExperiment} such as a \code{SingleCellExperiment} or
 \code{SpatialExperiment}.}
 
-\item{groups}{character vector of group labels for cells in \code{x}.
-When \code{x} is a \code{SingleCellExperiment}.,
-defaults to \code{colLabels(x)} and \code{Idents(x)}, respectively.
-Make sure groups is not a Factor.}
+\item{groups}{character vector or factor of group labels (e.g. cell
+types) for the cells in \code{x}. When \code{x} is a
+\code{SingleCellExperiment}, defaults to \code{colLabels(x)}.}
 
 \item{mgs}{\code{data.frame} or \code{DataFrame} of marker genes.
 Must contain columns holding gene identifiers, group labels and
@@ -128,16 +127,16 @@ This is the backbone function which takes in single cell
   expression data to deconvolute spatial transcriptomics spots.
 }
 \details{
-SPOTlight uses a Non-Negative Matrix Factorization approach to learn
-  which genes are important for each cell type. In order to drive the
-  factorization and give more importance to cell type marker genes we
-  previously compute them and use them to initialize the basis matrix. This
-  initialized matrices will then be used to carry out the factorization with
-  the single cell expression data. Once the model has learn the topic
-  profiles for each cell type we use non-negative least squares (NNLS) to
-  obtain the topic contributions to each spot. Lastly, NNLS is again used to
-  obtain the proportion of each cell type for each spot by finding the
-  fitting the single-cell topic profiles to the spots topic contributions.
+SPOTlight uses a Non-Negative Matrix Factorization (NMF) to learn
+  which genes are important for each cell type. To drive the factorization
+  and give more importance to cell type marker genes, the basis matrix is
+  initialized with the marker weights, one topic per cell type, and the
+  factorization is then fitted to the single-cell expression data. Once
+  the model has learnt the topic profile of each cell type, non-negative
+  least squares (NNLS) gives the topic contributions to each spot. Lastly,
+  NNLS is used again to obtain the proportion of each cell type in each
+  spot, by fitting the single-cell topic profiles to the topic
+  contributions of the spot.
 }
 \examples{
 library(scater)
@@ -147,6 +146,8 @@ library(scran)
 # Refer to the vignette for a full workflow
 sce <- mockSC(ng = 200, nc = 10, nt = 3)
 spe <- mockSP(sce)
+# getMGS() is a simple helper for mock data. For real data, select
+# markers with e.g. scran::scoreMarkers(); see the vignette.
 mgs <- getMGS(sce)
 
 res <- SPOTlight(

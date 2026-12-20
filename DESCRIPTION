@@ -55,9 +55,12 @@ LinkingTo:
     Rcpp, 
     RcppEigen
 biocViews: 
+  GeneExpression,
+  Regression,
   SingleCell, 
   Spatial,
-  StatisticalMethod
+  StatisticalMethod,
+  Transcriptomics
 License: GPL-3
 Encoding: UTF-8
 RoxygenNote: 7.3.3

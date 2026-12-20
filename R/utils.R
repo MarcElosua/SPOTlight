@@ -384,7 +384,7 @@
 }
 
 # When assigning cells to groups in trainNMF and SPOTlight if groups is set to
-# NULL use the cell identities/labels. If it is not a Seurat or SCE return error
+# NULL use the cell labels. If it is not a SingleCellExperiment return error
 #' @importFrom SingleCellExperiment colLabels
 .set_groups_if_null <- function(x) {
 
