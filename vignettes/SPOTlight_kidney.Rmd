@@ -408,7 +408,8 @@ plotInteractions(mat, which = "network")
 ## Scatterpie
 
 We can also visualize the cell type proportions as sections of a pie chart for 
-each spot. You can modify the colors as you would a standard `r CRANpkg("ggplot2")`.
+each spot. The default colours are colour-blind safe; pass your own with
+`colors`, as below.
 
 ```{r Scatterpie, fig.width=9, fig.height=6}
 ct <- colnames(mat)
@@ -430,10 +431,8 @@ plotSpatialScatterpie(
     cell_types = colnames(mat),
     img = FALSE,
     scatterpie_alpha = 1,
-    pie_scale = 0.4) +
-    scale_fill_manual(
-        values = pal,
-        breaks = names(pal))
+    pie_scale = 0.4,
+    colors = pal)
 ```
 
 With the tissue image underneath. `slice` picks the sample of a multi-sample
@@ -446,10 +445,8 @@ plotSpatialScatterpie(
     cell_types = colnames(mat),
     img = TRUE,
     scatterpie_alpha = 1,
-    pie_scale = 0.4) +
-    scale_fill_manual(
-        values = pal,
-        breaks = names(pal))
+    pie_scale = 0.4,
+    colors = pal)
 ```
 
 ## Residuals

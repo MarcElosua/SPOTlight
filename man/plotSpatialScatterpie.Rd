@@ -15,6 +15,7 @@ plotSpatialScatterpie(
   degrees = NULL,
   axis = NULL,
   image_id = NULL,
+  colors = NULL,
   ...
 )
 }
@@ -66,6 +67,11 @@ is passed as the image return the mirror image. For horizontal (axis = "h")
 use when \code{x} is a SpatialExperiment with more than one image per
 sample (e.g. "lowres" and "hires"). By default the first image of the
 sample.}
+
+\item{colors}{character vector of colours for the cell types, named by
+cell type or in the order of \code{cell_types}. By default a
+colour-blind-safe palette (Okabe-Ito for up to 8 cell types, extended
+by interpolation beyond that).}
 
 \item{...}{additional parameters to geom_scatterpie}
 }

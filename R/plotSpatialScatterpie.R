@@ -44,6 +44,10 @@
 #'   use when \code{x} is a SpatialExperiment with more than one image per
 #'   sample (e.g. "lowres" and "hires"). By default the first image of the
 #'   sample.
+#' @param colors character vector of colours for the cell types, named by
+#'   cell type or in the order of \code{cell_types}. By default a
+#'   colour-blind-safe palette (Okabe-Ito for up to 8 cell types, extended
+#'   by interpolation beyond that).
 #' @param ... additional parameters to geom_scatterpie
 #' @return \code{ggplot} object
 #'
@@ -92,6 +96,7 @@ plotSpatialScatterpie <- function(
     degrees = NULL,
     axis = NULL,
     image_id = NULL,
+    colors = NULL,
     ...) {
     # Check necessary packages are installed and if not STOP
     .test_installed("scatterpie")
@@ -109,8 +114,17 @@ plotSpatialScatterpie <- function(
         all(cell_types %in% colnames(y)),
         # Check plotting parameters are numeric
         is.numeric(scatterpie_alpha),
-        is.numeric(pie_scale)
+        is.numeric(pie_scale),
+        is.null(colors) || (is.character(colors) &&
+            length(colors) >= length(cell_types))
     )
+    if (is.null(colors))
+        colors <- .spotlight_palette(length(cell_types))
+    if (is.null(names(colors)))
+        names(colors) <- cell_types[seq_along(colors)]
+    if (!all(cell_types %in% names(colors)))
+        stop("'colors' needs a colour for every cell type in 'cell_types'.",
+            call. = FALSE)
 
     # Base plot (with or without the image) and spot coordinates
     base <- .spatial_base(x, img, slice, image_id, degrees, axis)
@@ -128,8 +142,7 @@ plotSpatialScatterpie <- function(
         alpha = scatterpie_alpha,
         pie_scale = pie_scale,
         ...) +
-        # Below not needed bc comes from plotImage
-        # coord_fixed() +
+        scale_fill_manual(values = colors, breaks = cell_types) +
         theme_void() +
         theme(legend.key.size = unit(0.5, "lines"))
     }
@@ -292,4 +305,15 @@ plotSpatialScatterpie <- function(
     if (!is.null(axis))
         img <- SpatialExperiment::mirrorImg(img, axis = axis)
     as.matrix(grDevices::as.raster(img))
+}
+
+# Colour-blind-safe palette for n categories: Okabe-Ito (without black) for
+# up to 8, interpolated beyond that
+#' @importFrom grDevices colorRampPalette
+.spotlight_palette <- function(n) {
+    okabe_ito <- c("#E69F00", "#56B4E9", "#009E73", "#F0E442",
+        "#0072B2", "#D55E00", "#CC79A7", "#999999")
+    if (n <= length(okabe_ito))
+        return(okabe_ito[seq_len(n)])
+    colorRampPalette(okabe_ito)(n)
 }

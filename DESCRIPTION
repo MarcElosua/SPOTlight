@@ -22,6 +22,7 @@ Authors@R: c(
 Depends: R (>= 4.5.0)
 Imports:
   ggplot2,
+  grDevices,
   grid,
   Matrix,
   methods,
@@ -36,7 +37,6 @@ Suggests:
   DropletUtils,
   ExperimentHub,
   ggcorrplot,
-  grDevices,
   igraph,
   jpeg,
   knitr,
