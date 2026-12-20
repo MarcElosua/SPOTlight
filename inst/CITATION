@@ -1,0 +1,23 @@
+bibentry(
+    bibtype = "Article",
+    title = paste(
+        "SPOTlight: seeded NMF regression to deconvolute spatial",
+        "transcriptomics spots with single-cell transcriptomes"),
+    author = c(
+        person("Marc", "Elosua-Bayes"),
+        person("Paula", "Nieto"),
+        person("Elisabetta", "Mereu"),
+        person("Ivo", "Gut"),
+        person("Holger", "Heyn")),
+    journal = "Nucleic Acids Research",
+    year = "2021",
+    volume = "49",
+    number = "9",
+    pages = "e50",
+    doi = "10.1093/nar/gkab043",
+    textVersion = paste(
+        "Elosua-Bayes M, Nieto P, Mereu E, Gut I, Heyn H (2021).",
+        "SPOTlight: seeded NMF regression to deconvolute spatial",
+        "transcriptomics spots with single-cell transcriptomes.",
+        "Nucleic Acids Research, 49(9), e50. doi:10.1093/nar/gkab043")
+)

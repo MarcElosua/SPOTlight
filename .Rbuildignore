@@ -4,3 +4,4 @@
 ^docs$
 ^pkgdown$
 ^\.github$
+^man/figures$
