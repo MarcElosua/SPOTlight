@@ -58,6 +58,35 @@ library(scater)
 library(scran)
 ```
 
+# Quick start {.unnumbered}
+
+A minimal run on simulated data: `mockSC()` simulates single-cell counts with
+cell type labels, `mockSP()` mixes them into spots (storing the true
+proportions), and `getMGS()` picks marker genes. For real data, select markers
+with `r Biocpkg("scran")`'s `scoreMarkers()` as in the workflow below.
+
+```{r quick-start}
+set.seed(123)
+sc <- mockSC(ng = 200, nc = 50, nt = 3)
+sp <- mockSP(sc)
+markers <- getMGS(sc)
+
+# Train the model once...
+mod <- trainNMF(sc, rownames(sp), groups = sc$type, mgs = markers,
+    group_id = "type", weight_id = "weight", verbose = FALSE)
+mod
+# ...and deconvolute, storing the results in the object
+sp <- runDeconvolution(sp, mod, name = "SPOTlight", verbose = FALSE)
+head(reducedDim(sp, "SPOTlight"))
+# Compare with the simulated proportions
+est <- reducedDim(sp, "SPOTlight")
+cor(c(est), c(metadata(sp)$props[rownames(est), colnames(est)]))
+```
+
+Proportions below `min_prop` (by default 0.01) are set to 0; in simulations a
+threshold of about 0.05 removed almost all spurious cell types without loss of
+accuracy.
+
 # Introduction
 
 ## What is `SPOTlight`?
@@ -267,16 +296,13 @@ Briefly, here is how it works:
 without negative elements. We first have an initial matrix V (SCE count matrix),
 which is factored into W and H. Unit variance normalization by gene is performed
 in V and in order to standardize discretized gene expression levels,
-‘counts-umi’. Factorization is then carried out using the non-smooth NMF method,
-implemented in the R package NMF `r CRANpkg("NMF")` (14). This method is
-intended to return sparser results during the factorization in W and H, thus 
-promoting cell-type-specific topic profile and reducing overfitting during 
-training. Before running factorization, we initialize each topic, column, 
-of W with the unique marker genes for each cell type with weights. In turn, each
-topic of H in `SPOTlight` is initialized with the corresponding membership of each
-cell for each topic, 1 or 0. This way, we seed the model with prior information,
-thus guiding it towards a biologically relevant result. This initialization also
-aims at reducing variability and improving the consistency between runs. \
+‘counts-umi’. Factorization is then carried out with a fast alternating NNLS
+algorithm implemented in C++ (derived from `RcppML`). Before running the
+factorization, we initialize each topic, column, of W with the marker genes of
+one cell type and their weights, so topic k corresponds to the k-th cell type.
+This way, we seed the model with prior information, thus guiding it towards a
+biologically relevant result. This initialization also aims at reducing
+variability and improving the consistency between runs. \
 
 2. NNLS regression is used to map each capture location's transcriptome in V’
 (SE count matrix) to H’ using W as the basis. We obtain a topic profile
@@ -316,12 +342,16 @@ mod_ls <- trainNMF(
     group_id = "cluster",
     gene_id = "gene")
 
- # Run deconvolution
-res <- runDeconvolution(
-    x = spe,
-    mod = mod_ls[["mod"]],
-    ref = mod_ls[["topic"]])
+# Run deconvolution; the model carries its own topic profiles
+res <- runDeconvolution(x = spe, mod = mod_ls)
 ```
+
+`runDeconvolution()` also returns the gene scaling it used (`res$scale`).
+Passing it back as `scale` makes the results of each spot independent of the
+other spots deconvolved with it, e.g. when processing a large dataset in
+batches. With `name = "SPOTlight"`, the results are stored in the object
+instead: proportions as `reducedDim(spe, "SPOTlight")` and residuals in
+`colData(spe)`.
 
 Extract data from `SPOTlight`:
 
@@ -455,16 +485,20 @@ Lastly we can also take a look at how well the model predicted the proportions
 for each spot. We do this by looking at the residuals of the sum of squares for
 each spot which indicates the amount of biological signal not explained by the model.
 
-```{r message=FALSE}
-spe$res_ss <- res[[2]][colnames(spe)]
-xy <- spatialCoords(spe)
-spe$x <- xy[, 1]
-spe$y <- xy[, 2]
-ggcells(spe, aes(x, y, color = res_ss)) +
-    geom_point() +
-    scale_color_viridis_c() +
-    coord_fixed() +
-    theme_bw()
+`res_ss` is the share of each spot's topic signal that the reference does not
+explain, between 0 and 1. High values point to cell types missing from the
+reference, or to poor quality spots.
+
+```{r residuals, fig.width=6, fig.height=5}
+plotSpatialResiduals(spe, res$res_ss, img = TRUE, point_size = 0.8)
+```
+
+## Proportion maps
+
+With many cell types pies overlap; one panel per cell type is easier to read.
+
+```{r proportion-maps, fig.width=9, fig.height=9}
+plotSpatialProportions(spe, mat, cell_types = ct[seq_len(6)], point_size = 0.4)
 ```
 
 # Session information
