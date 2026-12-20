@@ -46,8 +46,8 @@
 #'   sample.
 #' @param colors character vector of colours for the cell types, named by
 #'   cell type or in the order of \code{cell_types}. By default a
-#'   colour-blind-safe palette (Okabe-Ito for up to 8 cell types, extended
-#'   by interpolation beyond that).
+#'   colour-blind-safe palette (Okabe-Ito) for up to 8 cell types; beyond
+#'   that, the Polychrome palette, which keeps up to 34 colours distinct.
 #' @param ... additional parameters to geom_scatterpie
 #' @return \code{ggplot} object
 #'
@@ -307,13 +307,17 @@ plotSpatialScatterpie <- function(
     as.matrix(grDevices::as.raster(img))
 }
 
-# Colour-blind-safe palette for n categories: Okabe-Ito (without black) for
-# up to 8, interpolated beyond that
-#' @importFrom grDevices colorRampPalette
+# Default colours for n categories: Okabe-Ito (colour-blind safe, without
+# black) for up to 8; beyond that no palette is colour-blind safe, so use
+# Polychrome, designed to keep up to 36 colours distinct (its near-black and
+# near-white are dropped, as they vanish on dark or light tissue).
+#' @importFrom grDevices palette.colors hcl.colors
 .spotlight_palette <- function(n) {
     okabe_ito <- c("#E69F00", "#56B4E9", "#009E73", "#F0E442",
         "#0072B2", "#D55E00", "#CC79A7", "#999999")
     if (n <= length(okabe_ito))
         return(okabe_ito[seq_len(n)])
-    colorRampPalette(okabe_ito)(n)
+    if (n <= 34)
+        return(unname(palette.colors(n + 2, "Polychrome 36"))[-c(1, 2)])
+    hcl.colors(n, "Dark 3")
 }

@@ -1,3 +1,13 @@
+v1.19.6 ------------------------------------------------------------------------
+
+- plotSpatialScatterpie(): with more than 8 cell types the default
+  colours come from the Polychrome palette, which keeps them distinct;
+  interpolating Okabe-Ito gave near-identical colours.
+- Add inst/CITATION for the 2021 Nucleic Acids Research paper.
+- README: badges, figures, a quick start and an overview of the plots.
+- Vignette figures at screen resolution: the built vignette shrinks from
+  8.6 to 4.2 MB, bringing the source package back under 5 MB.
+
 v1.19.5 ------------------------------------------------------------------------
 
 - New plotSpatialProportions() (one panel per cell type) and

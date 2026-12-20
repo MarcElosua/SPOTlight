@@ -45,7 +45,13 @@ manuscript:
 > Elosua-Bayes M, Nieto P, Mereu E, Gut I, Heyn H.  
 SPOTlight: seeded NMF regression to deconvolute  
 spatial transcriptomics spots with single-cell transcriptomes.  
-*Nucleic Acids Res.* **2021;49(9):e50**. doi: [10.1093](10.1093/nar/gkab043)
+*Nucleic Acids Res.* **2021;49(9):e50**. doi:
+[10.1093/nar/gkab043](https://doi.org/10.1093/nar/gkab043)
+
+```{r setup, include = FALSE}
+# Figures at screen resolution keep the vignette (and the package) small
+knitr::opts_chunk$set(fig.retina = 1)
+```
 
 # Load packages {.unnumbered}
 

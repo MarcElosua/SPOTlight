@@ -195,3 +195,15 @@ test_that("plotSpatialScatterpie - colour-blind-safe default colours", {
     expect_error(plotSpatialScatterpie(spe, spe_y,
         colors = c(a = "red", b = "green", c = "blue")), "every cell type")
 })
+
+test_that("default colours stay distinct for many cell types", {
+    for (n in c(9, 17, 34, 40)) {
+        pal <- .spotlight_palette(n)
+        expect_length(pal, n)
+        expect_length(unique(toupper(pal)), n)
+    }
+    # no near-white or near-black colours among the first 34
+    rgb <- grDevices::col2rgb(.spotlight_palette(34))
+    lum <- colSums(rgb * c(0.299, 0.587, 0.114))
+    expect_true(all(lum > 40 & lum < 235))
+})
