@@ -85,6 +85,10 @@ runDeconvolution <- function(
         is.numeric(min_prop), length(min_prop) == 1,
         min_prop >= 0, min_prop <= 1
     )
+    .check_penalty(L1_nnls_topics, "L1_nnls_topics")
+    .check_penalty(L2_nnls_topics, "L2_nnls_topics")
+    .check_penalty(L1_nnls_prop, "L1_nnls_prop")
+    .check_penalty(L2_nnls_prop, "L2_nnls_prop")
 
     # Extract expression matrix
     if (!is.matrix(x))

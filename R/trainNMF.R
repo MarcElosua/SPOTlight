@@ -89,9 +89,9 @@ trainNMF <- function(
         is.null(groups) | length(groups) == ncol(x),
         is.logical(scale), length(scale) == 1,
         is.logical(verbose), length(verbose) == 1,
-        is.numeric(L1_nmf), length(L1_nmf) == 1,
-        is.numeric(L2_nmf), length(L2_nmf) == 1,
         is.numeric(tol), length(tol) == 1)
+    .check_penalty(L1_nmf, "L1_nmf")
+    .check_penalty(L2_nmf, "L2_nmf")
     
     # Set groups if x is SCE or SE and groups is NULL 
     if (is.null(groups))
