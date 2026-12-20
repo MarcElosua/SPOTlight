@@ -30,10 +30,12 @@ runDeconvolution(
 type as obtained from trainNMF. Rows represent cell types and columns
 represent topics. Named topics are matched to the model by name.}
 
-\item{scale}{logical specifying whether to scale single-cell counts to unit
-variance. This gives the user the option to normalize the data beforehand
-as you see fit (CPM, FPKM, ...) when passing a matrix or specifying the
-slot from where to extract the count data.}
+\item{scale}{logical specifying whether to scale the mixture counts of
+each gene to unit variance across the mixtures passed, or the named
+numeric vector of gene standard deviations returned as \code{scale} by
+an earlier call. Passing it makes the estimates of a mixture independent
+of the other mixtures deconvolved with it, e.g. when processing a
+dataset in batches.}
 
 \item{min_prop}{scalar in [0,1] setting the minimum contribution
 expected from a cell type in \code{x} to observations in \code{y}.
@@ -68,7 +70,10 @@ A list with a matrix of cell type proportions (\code{mat}, mixtures
   rest rescaled to sum to 1) and one relative residual sum of squares per mixture
   (\code{res_ss}). The latter divides the squared topic reconstruction
   error by the sum of squared observed topic coefficients, and is
-  \code{NaN} when all observed topic coefficients are zero.
+  \code{NaN} when all observed topic coefficients are zero. The third
+  element, \code{scale}, holds the gene standard deviations used to
+  scale the mixtures (\code{NULL} when \code{scale = FALSE}); pass it as
+  \code{scale} to deconvolve further mixtures on the same scale.
 }
 \description{
 This function takes in the mixture data, the trained model & the

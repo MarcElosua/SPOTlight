@@ -1,15 +1,22 @@
 #' @importFrom methods as is
 #' @importFrom sparseMatrixStats rowSds
 .scale_uv <- function(x) {
+    # Scale by gene (each row by its sd) for unit variance
+    x / .gene_sds(x)
+}
+
+# Standard deviation of each gene (row), named by gene
+.gene_sds <- function(x) {
     if (ncol(x) < 2)
         stop("Scaling to unit variance needs at least 2 columns (cells or ",
-            "spots); got ", ncol(x), ". Use scale = FALSE for a single one.")
+            "spots); got ", ncol(x), ". Use scale = FALSE, or pass the ",
+            "'scale' returned by an earlier runDeconvolution() call.")
     sds <- rowSds(x, na.rm = TRUE)
     # A gene with the same value everywhere has sd 0: leave it unscaled
     # rather than dividing by 0.
     sds[sds == 0] <- 1
-    # Scale by gene (each row by its sd) for unit variance
-    x / sds
+    names(sds) <- rownames(x)
+    sds
 }
 
 # Set proportions below 'min_prop' to 0 and rescale each column (mixture) to
@@ -186,17 +193,29 @@
         L1_nnls = 0, L2_nnls = 0, threads = 0
     ) {
     W <- mod$w
-    # remove all genes that are all 0s
-    g0 <- rowSums2(x) > 0
-    # Return a warning about genes being removed
-    if (!all(g0) & verbose)
-        message("Removing genes in mixture matrix that are all 0s")
-    x <- x[g0, , drop = FALSE]
-    
-    # Subset to shared genes between SP and SC
-    if (verbose)
-        message("Keep intersection of genes between W and mixture matrix")
-    gi <- intersect(rownames(W), rownames(x))
+    if (is.numeric(scale)) {
+        # Reuse a stored gene scaling: same genes and same scale for every
+        # batch of mixtures, so a mixture's estimate does not depend on the
+        # other mixtures passed with it.
+        gi <- intersect(names(scale), rownames(W))
+        miss <- setdiff(gi, rownames(x))
+        if (length(miss))
+            stop(sprintf("%d gene(s) of 'scale' are missing from 'x', e.g. %s.",
+                length(miss), sQuote(miss[1], FALSE)))
+        sds <- scale[gi]
+    } else {
+        # remove all genes that are all 0s
+        g0 <- rowSums2(x) > 0
+        # Return a warning about genes being removed
+        if (!all(g0) & verbose)
+            message("Removing genes in mixture matrix that are all 0s")
+        x <- x[g0, , drop = FALSE]
+        # Subset to shared genes between SP and SC
+        if (verbose)
+            message("Keep intersection of genes between W and mixture matrix")
+        gi <- intersect(rownames(W), rownames(x))
+        sds <- NULL
+    }
     x <- x[gi, , drop = FALSE]
     W <- W[gi, , drop = FALSE]
     
@@ -206,9 +225,10 @@
             "Insufficient number of features, <10, shared",
             " between trained model and mixture dataset.")
     }
-    if (scale) {
-        x <- .scale_uv(x)
-    }
+    if (isTRUE(scale))
+        sds <- .gene_sds(x)
+    if (!is.null(sds))
+        x <- x / sds
     
     # NNLS projection of each mixture onto the topics
     y <- predict_nmf(as(x, "dgCMatrix"), t(W), L1_nnls, L2_nnls, threads)
@@ -216,6 +236,8 @@
     # Assign names
     rownames(y) <- rownames(mod$h)
     colnames(y) <- colnames(x)
+    # Keep the gene scaling used, so later batches can reuse it
+    attr(y, "scale") <- sds
     return(y)
 }
 
