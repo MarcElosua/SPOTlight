@@ -37,15 +37,22 @@ test_that("plotImage array", {
 # })
 
 test_that("plotImage SPE", {
-    # image
-    library(ExperimentHub)
-    eh <- ExperimentHub() # initialize hub instance
-    q <- query(eh, "TENxVisium") # retrieve 'TENxVisiumData' records
-    id <- q$ah_id[1] # specify dataset ID to load
-    x <- eh[[id]]
-
-    plt <- plotImage(x = x)
-
+    spe <- .mock_spe(c("s1", "s2"), hires = TRUE)
+    plt <- plotImage(x = spe)
     expect_true(is_ggplot(plt))
+    # Default is the first image: s1 lowres, 30 x 50
+    expect_equal(plt$coordinates$limits$y, c(0, 30))
+    expect_equal(plt$coordinates$limits$x, c(0, 50))
+    # slice and image_id select the image
+    plt <- plotImage(x = spe, slice = "s2", image_id = "hires")
+    expect_equal(plt$coordinates$limits$y, c(0, 60))
+    img <- plt$layers[[1]]$geom_params$grob$raster
+    # s2's tissue is in the bottom-right
+    expect_identical(as.character(img[50, 80]), "#FF0000")
+    expect_identical(as.character(img[1, 1]), "#FFFFFF")
+    expect_error(plotImage(x = spe, slice = "s3"), "sample IDs")
 })
 
+test_that("plotImage returns the plot visibly", {
+    expect_true(withVisible(plotImage(x_path))$visible)
+})
