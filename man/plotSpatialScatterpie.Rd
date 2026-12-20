@@ -70,8 +70,8 @@ sample.}
 
 \item{colors}{character vector of colours for the cell types, named by
 cell type or in the order of \code{cell_types}. By default a
-colour-blind-safe palette (Okabe-Ito for up to 8 cell types, extended
-by interpolation beyond that).}
+colour-blind-safe palette (Okabe-Ito) for up to 8 cell types; beyond
+that, the Polychrome palette, which keeps up to 34 colours distinct.}
 
 \item{...}{additional parameters to geom_scatterpie}
 }
