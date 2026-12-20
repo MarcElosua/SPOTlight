@@ -73,3 +73,21 @@ test_that("SPOTlight vs SPOTlight-steps", {
 
 })
 
+
+test_that("SPOTlight() passes scale to both steps", {
+    args <- list(
+        groups = sce$type, mgs = mgs, weight_id = "weight",
+        group_id = "type", gene_id = "gene", verbose = FALSE)
+    fit <- do.call(SPOTlight, c(
+        list(x = counts(sce), y = counts(spe), scale = FALSE), args))
+    mod <- do.call(trainNMF, c(
+        list(x = counts(sce), y = rownames(spe), scale = FALSE), args))
+    dec <- runDeconvolution(
+        spe, mod$mod, mod$topic, scale = FALSE, verbose = FALSE)
+    expect_equal(fit$NMF$w, mod$mod$w)
+    expect_equal(fit$mat, dec$mat)
+    # and the scaled model is a different fit
+    scaled <- do.call(trainNMF, c(
+        list(x = counts(sce), y = rownames(spe), scale = TRUE), args))
+    expect_false(isTRUE(all.equal(fit$NMF$w, scaled$mod$w)))
+})
