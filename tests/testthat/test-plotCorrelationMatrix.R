@@ -97,3 +97,21 @@ test_that("plotCorrelationMatrix() p.mat", {
     expect_true(all(is.na(p$data$pvalue)))
     expect_true(all(is.na(p$data$signif)))
 })
+
+test_that("plotCorrelationMatrix() plots the chosen correlation", {
+    for (m in c("pearson", "spearman", "kendall")) {
+        p <- plotCorrelationMatrix(x, cor.method = m, hc.order = FALSE,
+            p.mat = FALSE)
+        d <- p$data
+        v <- d$value[d$Var1 == "type24" & d$Var2 == "type1"]
+        expect_equal(v, round(cor(x[, 24], x[, 1], method = m), 2),
+            tolerance = 0.006)
+    }
+    # Spearman and Pearson differ on these data
+    vals <- vapply(c("pearson", "spearman"), function(m) {
+        d <- plotCorrelationMatrix(x, cor.method = m, hc.order = FALSE,
+            p.mat = FALSE)$data
+        d$value[d$Var1 == "type24" & d$Var2 == "type1"]
+    }, numeric(1))
+    expect_false(vals[[1]] == vals[[2]])
+})
