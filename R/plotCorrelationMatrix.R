@@ -7,8 +7,8 @@
 #'
 #' @param x numeric matrix with rows = samples and columns = cell types
 #'   Must have at least two rows and two columns.
-#' @param cor.method Method to use for correlation:
-#'   c("pearson", "kendall", "spearman"). By default pearson.
+#' @param cor.method Method to use for the plotted correlations and their
+#'   p-values: c("pearson", "kendall", "spearman"). By default pearson.
 #' @param insig character, specialized insignificant correlation coefficients,
 #'   "pch", "blank" (default). If "blank", wipe away the corresponding glyphs;
 #'   if "pch", add characters (see pch for details) on corresponding glyphs.
@@ -77,12 +77,14 @@ plotCorrelationMatrix <- function(
             is.logical(p.mat), length(p.mat) == 1)
 
         # Remove columns that are all 0
-        x <- x[, colSums(x) > 0]
+        x <- x[, colSums(x) > 0, drop = FALSE]
+        if (ncol(x) < 2)
+            stop("'x' needs at least two columns that are not all 0.")
         # return error if there are NAs in x
         if (NA %in% x)
             stop("There are NAs in x, please consider passing na.omit(x)",
                  " to the x argument")
-        corr <- cor(x)
+        corr <- cor(x, method = cor.method)
 
         # Compute correlation P-value
         p.mat <- if (p.mat) {

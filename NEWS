@@ -1,3 +1,39 @@
+v1.19.2 ------------------------------------------------------------------------
+
+- plotSpatialScatterpie(): spot coordinates were transposed. The first
+  coordinate column is now x, as documented, so SpatialExperiment spots
+  land on the tissue image. Code that used degrees or axis to make spots
+  overlay the image no longer needs them. Objects whose spatialCoords()
+  hold the pixel row first (e.g. from TENxVisiumData) now look
+  transposed: swap their two coordinate columns, as the vignette does.
+- plotSpatialScatterpie(): for multi-sample SpatialExperiment objects only
+  the spots of 'slice' are drawn, and any sample can be chosen. New
+  argument image_id picks the image when a sample has several, and its
+  scale factor is used. y may contain more spots than x.
+- plotSpatialScatterpie(): coordinates drawn without an image are no
+  longer folded with abs().
+- plotImage(): pass 'slice' on (it was ignored), add image_id, and return
+  the plot visibly.
+- plotCorrelationMatrix(): the plotted correlations use cor.method; only
+  the p-values did before.
+- plotInteractions(): per-group totals use min_prop like the
+  co-occurrences, so proportions and Jaccard indices no longer shrink as
+  min_prop grows. Network edge widths are proportional to the metric
+  (they were n - 1), and edge.width can be passed.
+- SPOTlight(): pass scale to trainNMF() and threads to runDeconvolution().
+- runDeconvolution(): a single mixture can be deconvolved with
+  scale = FALSE; with scale = TRUE a clear error explains why it cannot.
+  Genes with zero variance are left unscaled instead of divided by 0.
+- NMF and NNLS penalties (L1_*, L2_*) are checked to lie in [0, 1).
+  L2 = 1 returned NaN proportions. The documentation now describes L2 as
+  the angular penalty it is, not a ridge penalty.
+- Build: drop C++11 and the unused LAPACK/BLAS/Fortran links; import
+  methods and grid; tests no longer depend on other packages' examples.
+- Output changes: plots from plotSpatialScatterpie(), from
+  plotCorrelationMatrix() with cor.method other than "pearson" and from
+  plotInteractions() with min_prop > 0, and results of
+  SPOTlight(scale = FALSE), differ from earlier versions.
+
 v1.19.1 ------------------------------------------------------------------------
 
 - runDeconvolution(): fix the topic reconstruction used for res_ss. The

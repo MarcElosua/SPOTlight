@@ -22,8 +22,8 @@ x[, 10] <- -1
 test_that("plotInteractions(), which = 'heatmap', metric = default", {
     p <- plotInteractions(x, "heatmap")
     expect_is(p, "ggplot")
-    expect_true(all(p$data$p >= 0))
-    expect_true(all(p$data$p <= 1))
+    expect_true(all(c(p$data$pi, p$data$pj) >= 0, na.rm = TRUE))
+    expect_true(all(c(p$data$pi, p$data$pj) <= 1, na.rm = TRUE))
     expect_true(is.integer(p$data$n))
     expect_true(nrow(p$data) == m * (m - 1) / 2)
 })
@@ -31,8 +31,8 @@ test_that("plotInteractions(), which = 'heatmap', metric = default", {
 test_that("plotInteractions(), which = 'heatmap', metric = 'jaccard'", {
     p <- plotInteractions(x, "heatmap", "jaccard")
     expect_is(p, "ggplot")
-    expect_true(all(p$data$p >= 0))
-    expect_true(all(p$data$p <= 1))
+    expect_true(all(c(p$data$pi, p$data$pj) >= 0, na.rm = TRUE))
+    expect_true(all(c(p$data$pi, p$data$pj) <= 1, na.rm = TRUE))
     expect_true(is.integer(p$data$n))
     expect_true(nrow(p$data) == m * (m - 1) / 2)
 })
@@ -43,8 +43,8 @@ test_that("plotInteractions(), which = 'heatmap', tunning", {
 
     # Same base checks
     expect_is(p, "ggplot")
-    expect_true(all(p$data$p >= 0))
-    expect_true(all(p$data$p <= 1))
+    expect_true(all(c(p$data$pi, p$data$pj) >= 0, na.rm = TRUE))
+    expect_true(all(c(p$data$pi, p$data$pj) <= 1, na.rm = TRUE))
     expect_true(is.integer(p$data$n))
     expect_true(nrow(p$data) == m * (m - 1) / 2)
 
@@ -94,4 +94,36 @@ test_that("plotInteractions(), which = 'network', tunning", {
     # expect_equal(p[[1]][[10]][[2]][[10]], 2)
     # Vertex color
     # expect_equal(p[[1]][[8]][[2]][[7]], "pink")
+})
+
+test_that("plotInteractions() uses min_prop for presence and co-occurrence", {
+    # A and B both above 0.1 in two spots; A just above 0 in two more
+    y <- rbind(
+        c(A = 0.5, B = 0.5, C = 0),
+        c(A = 0.4, B = 0.6, C = 0),
+        c(A = 0.05, B = 0, C = 0.95),
+        c(A = 0.05, B = 0, C = 0.95))
+    df <- plotInteractions(y, "heatmap", min_prop = 0.1)$data
+    ab <- df[df$from == "A" & df$to == "B", ]
+    expect_identical(ab$n, 2L)
+    expect_equal(c(ab$pi, ab$pj, ab$jaccard), c(1, 1, 1))
+    # With min_prop = 0, A is present in all four spots
+    df0 <- plotInteractions(y, "heatmap", min_prop = 0)$data
+    ab0 <- df0[df0$from == "A" & df0$to == "B", ]
+    expect_equal(c(ab0$pi, ab0$pj), c(0.5, 1))
+})
+
+test_that("plotInteractions() network edge widths are proportional", {
+    df <- data.frame(n = c(0L, 1L, 2L, 4L), jaccard = c(0, 0.1, 0.2, NA))
+    expect_equal(.edge_width(df, "prop"), c(0, 1.25, 2.5, 5))
+    expect_equal(.edge_width(df, "jaccard"), c(0, 2.5, 5, 0))
+    expect_equal(.edge_width(df["n"] * 0L, "prop"), c(0, 0, 0, 0))
+    # A user-supplied edge.width is passed through
+    expect_silent(.(plotInteractions(x, "network", edge.width = 1)))
+})
+
+test_that("plotInteractions() heatmap legend names the metric", {
+    p <- plotInteractions(x, "heatmap", "jaccard")
+    expect_identical(p$labels$fill, "Jaccard index")
+    expect_identical(plotInteractions(x)$labels$fill, "Proportion")
 })

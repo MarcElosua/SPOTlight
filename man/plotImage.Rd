@@ -9,9 +9,12 @@ to an image file path, valid file types are JPG, JPEG and PNG. It can also
 take as input objects of class raster and RGB arrays. It can also take
 a SpatialExperiment from which the image will be extracted.}
 
-\item{slice}{Character string indicating which image slice to use when
-SpatialExperiment objects are passed. By default uses the first
-slice available.}
+\item{slice}{Character string indicating which sample's image to use when
+a SpatialExperiment is passed. By default the first image.}
+
+\item{image_id}{Character string indicating which image of \code{slice}
+to use when a SpatialExperiment holds several (e.g. "lowres" and
+"hires"). By default the first image of the sample.}
 }
 \value{
 \code{ggplot} object

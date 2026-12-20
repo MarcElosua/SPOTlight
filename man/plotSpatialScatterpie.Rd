@@ -14,18 +14,23 @@ plotSpatialScatterpie(
   pie_scale = 0.4,
   degrees = NULL,
   axis = NULL,
+  image_id = NULL,
   ...
 )
 }
 \arguments{
-\item{x}{Object containing the spots coordinates, it can be an object of class
-SpatialExperiment, dataframe or matrix. For the latter two
-rownames should have the spot barcodes to match x. If a matrix it has to
-of dimensions nrow(y) x 2 where the columns are the x and y coordinates
-in that order.}
+\item{x}{Object containing the spots coordinates, it can be an object of
+class SpatialExperiment, dataframe or matrix. For the latter two
+rownames should have the spot barcodes to match y. The first two columns
+are taken as the x and y coordinates, in that order, unless the columns
+are named \code{coord_x} and \code{coord_y}. For a SpatialExperiment,
+\code{spatialCoords(x)} is used (x = image column, y = image row) and
+scaled by the scale factor of the image selected with \code{slice} and
+\code{image_id}.}
 
 \item{y}{Matrix or dataframe containing the deconvoluted spots. rownames
-need to be the spot barcodes to match to x.}
+need to be the spot barcodes to match to x. It can contain more spots
+than \code{x}, e.g. all samples of a multi-sample object.}
 
 \item{cell_types}{Vector of cell type names to plot. By default uses the
 column names of y.}
@@ -34,8 +39,10 @@ column names of y.}
 Objects of classes accepted by \code{plotImage} can also be passed and
 that image will be used. By default FALSE.}
 
-\item{slice}{Character string indicating which slice to plot if img is TRUE.
-By default uses the first image.}
+\item{slice}{Character string indicating which sample to plot when
+\code{x} is a SpatialExperiment. Only the spots of that sample are
+drawn. By default the sample of the first image (or the first sample
+when there are no images).}
 
 \item{scatterpie_alpha}{Numeric scalar to set the alpha of the pie charts.
 By default 1.}
@@ -44,11 +51,18 @@ By default 1.}
 By default 0.4.}
 
 \item{degrees}{From SpatialExperiment rotateImg. For clockwise (degrees > 0)
-and counter-clockwise (degrees < 0) rotation. By default NULL.}
+and counter-clockwise (degrees < 0) rotation. Only the image is rotated,
+not the spots. By default NULL.}
 
 \item{axis}{From SpatialExperiment mirrorImg. When a SpatialExperiment object
 is passed as the image return the mirror image. For horizontal (axis = "h")
- and vertical (axis = "v") mirroring. By default NULL.}
+ and vertical (axis = "v") mirroring. Only the image is mirrored, not the
+ spots. By default NULL.}
+
+\item{image_id}{Character string indicating which image of \code{slice} to
+use when \code{x} is a SpatialExperiment with more than one image per
+sample (e.g. "lowres" and "hires"). By default the first image of the
+sample.}
 
 \item{...}{additional parameters to geom_scatterpie}
 }
@@ -59,6 +73,18 @@ is passed as the image return the mirror image. For horizontal (axis = "h")
 This function takes in the coordinates of the spots and the
   proportions of the cell types within each spot. It returns a plot where
   each spot is a piechart showing proportions of the cell type composition.
+}
+\details{
+When an image is drawn, spot coordinates are in image pixels with
+  the origin at the top-left corner, as in \code{spatialCoords()}; they are
+  flipped vertically to overlay the image. Without an image, coordinates
+  from a SpatialExperiment are flipped the same way so the tissue keeps its
+  orientation, and coordinates from a matrix or dataframe are drawn as is.
+
+  If the spots look transposed relative to the image, the object probably
+  stores the pixel row in the first column of \code{spatialCoords()}, as
+  some objects built with older software do (e.g. from TENxVisiumData).
+  Swap the two columns so that x (the pixel column) comes first.
 }
 \examples{
 set.seed(321)

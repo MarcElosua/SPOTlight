@@ -217,3 +217,14 @@ test_that("rcpp trainNMF x hvg", {
 #     .checks(res, sce)
 # })
 # 
+
+test_that("NMF penalties outside [0, 1) are rejected", {
+    for (arg in c("L1_nmf", "L2_nmf")) {
+        args <- list(
+            x = counts(sce), y = rownames(spe), groups = sce$type,
+            mgs = mgs, weight_id = "weight", group_id = "type",
+            gene_id = "gene", verbose = FALSE)
+        args[[arg]] <- 1
+        expect_error(do.call(trainNMF, args), arg, fixed = TRUE)
+    }
+})

@@ -18,8 +18,8 @@ plotCorrelationMatrix(
 \item{x}{numeric matrix with rows = samples and columns = cell types
 Must have at least two rows and two columns.}
 
-\item{cor.method}{Method to use for correlation:
-c("pearson", "kendall", "spearman"). By default pearson.}
+\item{cor.method}{Method to use for the plotted correlations and their
+p-values: c("pearson", "kendall", "spearman"). By default pearson.}
 
 \item{insig}{character, specialized insignificant correlation coefficients,
 "pch", "blank" (default). If "blank", wipe away the corresponding glyphs;

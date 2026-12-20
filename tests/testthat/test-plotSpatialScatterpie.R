@@ -72,43 +72,92 @@ test_that("plotSpatialScatterpie - pie_scale", {
     expect_true(is_ggplot(plt))
 })
 
-library(SpatialExperiment)
-example(read10xVisium, echo = FALSE)
-# Proportions
-spe_y <- replicate(m <- 5, runif(ncol(spe), 0, 1))
-spe_y <- spe_y / rowSums(spe_y)
-rownames(spe_y) <- colnames(spe)
-colnames(spe_y) <- paste0("type", seq_len(ncol(spe_y)))
+# SpatialExperiment input ----
+# Fixtures from helper-spe.R: tissue is a red rectangle on a white image
+spe <- .mock_spe("s1")
+spe_y <- .mock_props(spe)
 
-# plotSpatialScatterpie() img TRUE----
-test_that("plotSpatialScatterpie - image", {
-    plt <- plotSpatialScatterpie(
-        x = spe,
-        y = spe_y,
-        img = TRUE
-    )
+test_that("plotSpatialScatterpie - SPE with image", {
+    plt <- plotSpatialScatterpie(x = spe, y = spe_y, img = TRUE)
     expect_true(is_ggplot(plt))
-    # Make sure there is an image
+    # The first layer is the image
     expect_true(is(plt$layers[[1]]$geom, "GeomCustomAnn"))
+    expect_identical(nrow(.spot_df(plt, 2)), ncol(spe))
 })
 
-# plotSpatialScatterpie() img TRUE----
-test_that("plotSpatialScatterpie - spots on image", {
-    plt <- plotSpatialScatterpie(
-        x = spe,
-        y = spe_y,
-        img = TRUE
-    )
-    expect_true(is_ggplot(plt))
-    # Make sure there is an image
-    expect_true(is(plt$layers[[1]]$geom, "GeomCustomAnn"))
-    
-    # Check the spots are on within the image coordinates
-    x_y_min_max <- plt$layers[[1]]$geom_params
-    point_df <- plt$layers[[2]]$data
-    expect_true(max(point_df$coord_x) <= x_y_min_max$xmax)
-    expect_true(min(point_df$coord_x) >= x_y_min_max$xmin)
-    expect_true(max(point_df$coord_y) <= x_y_min_max$ymax)
-    expect_true(min(point_df$coord_y) >= x_y_min_max$ymin)
+test_that("plotSpatialScatterpie - spots land on the tissue", {
+    plt <- plotSpatialScatterpie(x = spe, y = spe_y, img = TRUE)
+    img <- .extract_image(spe)
+    px <- .pixel_under_spots(plt, img)[colnames(spe)]
+    # Every in-tissue spot is on red pixels and every other spot on white
+    expect_true(all(px[spe$in_tissue] == "#FF0000"))
+    expect_true(all(px[!spe$in_tissue] == "#FFFFFF"))
 })
 
+test_that("plotSpatialScatterpie - matrix coordinates are x then y", {
+    xy <- cbind(a = c(1, 2, 3), b = c(10, 20, 30))
+    rownames(xy) <- paste0("spot", 1:3)
+    props <- .mock_props(matrix(0, 1, 3, dimnames = list(NULL, rownames(xy))))
+    df <- .spot_df(plotSpatialScatterpie(xy, props))
+    expect_identical(df$coord_x, c(1, 2, 3))
+    expect_identical(df$coord_y_i, c(10, 20, 30))
+    # Columns named coord_x/coord_y are used by name, in any order
+    xy2 <- xy[, 2:1]
+    colnames(xy2) <- c("coord_y", "coord_x")
+    df2 <- .spot_df(plotSpatialScatterpie(xy2, props))
+    expect_identical(df2$coord_x, df$coord_x)
+    # Negative coordinates are kept, not folded
+    xy3 <- xy
+    xy3[, 2] <- -xy3[, 2]
+    df3 <- .spot_df(plotSpatialScatterpie(xy3, props))
+    expect_identical(df3$coord_y_i, -c(10, 20, 30))
+})
+
+test_that("plotSpatialScatterpie - multi-sample objects", {
+    spe2 <- .mock_spe(c("s1", "s2"))
+    y2 <- .mock_props(spe2)
+    for (s in c("s1", "s2")) {
+        plt <- plotSpatialScatterpie(spe2, y2, img = TRUE, slice = s)
+        df <- .spot_df(plt, 2)
+        keep <- spe2$sample_id == s
+        # Only the spots of that sample, on that sample's tissue
+        expect_setequal(df$spot, colnames(spe2)[keep])
+        img <- .extract_image(spe2, slice = s)
+        px <- .pixel_under_spots(plt, img)[colnames(spe2)[keep]]
+        expect_true(all(px[spe2$in_tissue[keep]] == "#FF0000"))
+        expect_true(all(px[!spe2$in_tissue[keep]] == "#FFFFFF"))
+    }
+    # Default: the first sample only
+    df <- .spot_df(plotSpatialScatterpie(spe2, y2))
+    expect_setequal(df$spot, colnames(spe2)[spe2$sample_id == "s1"])
+    expect_error(plotSpatialScatterpie(spe2, y2, slice = "s3"), "sample IDs")
+})
+
+test_that("plotSpatialScatterpie - several images per sample", {
+    spe3 <- .mock_spe("s1", hires = TRUE)
+    y3 <- .mock_props(spe3)
+    for (id in c("lowres", "hires")) {
+        plt <- plotSpatialScatterpie(spe3, y3, img = TRUE, image_id = id)
+        img <- .extract_image(spe3, image_id = id)
+        expect_equal(max(plt$coordinates$limits$y), nrow(img))
+        px <- .pixel_under_spots(plt, img)[colnames(spe3)]
+        expect_true(all(px[spe3$in_tissue] == "#FF0000"))
+        expect_true(all(px[!spe3$in_tissue] == "#FFFFFF"))
+    }
+    expect_error(
+        plotSpatialScatterpie(spe3, y3, img = TRUE, image_id = "fullres"),
+        "image_id")
+})
+
+test_that("plotSpatialScatterpie - SPE without image keeps orientation", {
+    df <- .spot_df(plotSpatialScatterpie(spe, spe_y))
+    xy <- SpatialExperiment::spatialCoords(spe)[df$spot, ]
+    expect_equal(df$coord_x, unname(xy[, 1]) * 0.5)
+    expect_equal(df$coord_y_i, -unname(xy[, 2]) * 0.5)
+})
+
+test_that("plotSpatialScatterpie - y can hold extra spots, not fewer", {
+    big <- rbind(spe_y, extra = c(1, 0, 0))
+    expect_silent(plotSpatialScatterpie(spe, big))
+    expect_error(plotSpatialScatterpie(spe, spe_y[-1, ]), "no row in 'y'")
+})
