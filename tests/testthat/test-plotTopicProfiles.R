@@ -12,7 +12,7 @@ res <- SPOTlight(
 
 test_that("plotTopicProfiles common", {
     p <- plotTopicProfiles(x = res[[3]], y = x$type, facet = FALSE, min_prop = 0.1)
-    expect_is(p, "ggplot")
+    expect_s3_class(p, "ggplot")
     expect_equal(nrow(p$data), 9)
     expect_equal(sort(unique(p$data$group)), as.character(sort(unique(x$type))))
     expect_equal(ncol(p$data), 3)
@@ -25,7 +25,7 @@ test_that("plotTopicProfiles common", {
 
 test_that("plotTopicProfiles facet", {
     p <- plotTopicProfiles(res[[3]], x$type, facet = TRUE, min_prop = 0.1)
-    expect_is(p, "ggplot")
+    expect_s3_class(p, "ggplot")
     expect_equal(nrow(p$data), 160)
     expect_equal(ncol(p$data), 4)
     g <- ggplot_build(p)

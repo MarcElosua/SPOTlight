@@ -7,9 +7,9 @@ mgs <- getMGS(sce)
 .checks <- function(res, sce) {
     mod <- res[[1]]
     mtr <- res[[2]]
-    expect_is(res, "list")
-    expect_is(mtr, "matrix")
-    expect_is(mod, "list")
+    expect_type(res, "list")
+    expect_true(is.matrix(mtr))
+    expect_type(mod, "list")
     expect_identical(ncol(mtr), length(unique(sce$type)))
     expect_identical(nrow(mtr), ncol(mod$w))
     expect_identical(nrow(mtr), nrow(mod$h))
