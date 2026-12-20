@@ -1,3 +1,16 @@
+v1.19.5 ------------------------------------------------------------------------
+
+- New plotSpatialProportions() (one panel per cell type) and
+  plotSpatialResiduals() (res_ss on the tissue). Both take the same
+  inputs as plotSpatialScatterpie() and read results stored with
+  name = "SPOTlight".
+- plotSpatialScatterpie(): colour-blind-safe default colours (Okabe-Ito)
+  and a new 'colors' argument.
+- Vignette: a quick start on simulated data, an up-to-date description
+  of the method, and the new plots.
+- NEWS entries for releases 1.0 to 1.18; documentation fixes; new
+  biocViews; tests use current testthat expectations.
+
 v1.19.4 ------------------------------------------------------------------------
 
 - runDeconvolution() returns the gene scaling it used ('scale') and
