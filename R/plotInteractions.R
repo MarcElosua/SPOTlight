@@ -16,11 +16,15 @@
 #'   a group is considered to be contributing to a given sample.
 #'   An interaction between groups i and j is counted for sample s
 #'   only when both x[s, i] and x[s, j] fall above \code{min_prop}.
+#'   The same threshold defines the samples a group is present in, which
+#'   are the denominators of the proportions and of the Jaccard index.
 #' @param metric character string specifying which metric to show:
 #'   one of "prop" or "jaccard".
 #' @param ... additional graphical parameters passed
 #'   to \code{plot.igraph} when \code{which = "network"}
-#'   (see \code{?igraph.plotting}).
+#'   (see \code{?igraph.plotting}). By default edge widths are
+#'   proportional to the metric, the widest edge being 5; pass
+#'   \code{edge.width} to set them yourself.
 #'
 #' @return base R plot
 #'
@@ -73,7 +77,7 @@ plotInteractions <- function(x,
         colnames(x) <- seq_len(ncol(x))
     }
     df <- .count_interactions(x, min_prop)
-    df <- .statistics_interaction(x, df)
+    df <- .statistics_interaction(x, df, min_prop)
 
     switch(which,
         heatmap = .plot_heatmap(x, df, metric),
@@ -100,10 +104,11 @@ plotInteractions <- function(x,
     return(df)
 }
 
-.statistics_interaction <- function(x, df) {
-    # compute proportion of samples that have all groups
+.statistics_interaction <- function(x, df, min_prop = 0) {
+    # compute proportion of samples that have all groups, counting a group
+    # as present with the same threshold as the interactions
     y <- colnames(x)
-    t <- colSums(x > 0)
+    t <- colSums(x > min_prop)
     i <- match(df$from, y)
     j <- match(df$to, y)
     df$ti <- t[i]
@@ -135,11 +140,12 @@ plotInteractions <- function(x,
     }
 
     # Prettify the plot :)
+    lab <- if (metric == "jaccard") "Jaccard index" else "Proportion"
     p +
-        scale_fill_viridis_c("proportion", limits = c(0, NA)) +
+        scale_fill_viridis_c(lab, limits = c(0, NA)) +
         scale_y_discrete(limits = function(.) rev(.)) +
         coord_fixed(expand = FALSE) +
-        labs(x = "From", y = "To", fill = "Proportion") +
+        labs(x = "From", y = "To", fill = lab) +
         theme_linedraw() +
         theme(
             panel.grid = element_blank(),
@@ -150,13 +156,24 @@ plotInteractions <- function(x,
     # Check necessary packages are installed and if not STOP
     .test_installed("igraph")
     
-    w <- switch(metric,
-        prop = scale(df[, "n"], 1),
-        jaccard = df[, "jaccard"])
-    
+    w <- .edge_width(df, metric)
     g <- igraph::graph_from_data_frame(df,
         vertices = colnames(x),
         directed = FALSE)
     
-    igraph::plot.igraph(g, edge.width = w, ...)
+    args <- list(...)
+    if (is.null(args$edge.width))
+        args$edge.width <- w
+    do.call(igraph::plot.igraph, c(list(g), args))
+}
+
+# Edge width proportional to the metric, the widest edge being 'max_width'
+.edge_width <- function(df, metric, max_width = 5) {
+    w <- switch(metric,
+        prop = df[, "n"],
+        jaccard = df[, "jaccard"])
+    w[is.na(w)] <- 0
+    if (max(w) > 0)
+        w <- max_width * w / max(w)
+    w
 }

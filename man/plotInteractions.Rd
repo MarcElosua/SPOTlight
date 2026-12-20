@@ -27,11 +27,15 @@ one of "prop" or "jaccard".}
 \item{min_prop}{scalar specifying the value above which
 a group is considered to be contributing to a given sample.
 An interaction between groups i and j is counted for sample s
-only when both x[s, i] and x[s, j] fall above \code{min_prop}.}
+only when both x[s, i] and x[s, j] fall above \code{min_prop}.
+The same threshold defines the samples a group is present in, which
+are the denominators of the proportions and of the Jaccard index.}
 
 \item{...}{additional graphical parameters passed
 to \code{plot.igraph} when \code{which = "network"}
-(see \code{?igraph.plotting}).}
+(see \code{?igraph.plotting}). By default edge widths are
+proportional to the metric, the widest edge being 5; pass
+\code{edge.width} to set them yourself.}
 }
 \value{
 base R plot
