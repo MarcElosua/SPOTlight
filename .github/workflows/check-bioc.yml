@@ -45,7 +45,7 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::rcmdcheck, bioc::BiocCheck
+          extra-packages: any::rcmdcheck, bioc::BiocCheck, github::Bioconductor/BiocParallel@39998942ca
           needs: check
 
       - uses: r-lib/actions/check-r-package@v2
