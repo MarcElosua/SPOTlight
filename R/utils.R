@@ -1,3 +1,4 @@
+#' @importFrom methods as is
 #' @importFrom sparseMatrixStats rowSds
 .scale_uv <- function(x) {
     if (ncol(x) < 2)
@@ -53,13 +54,6 @@
         df[o, ][seq_len(n), ]
     })
 
-    # subset unique features
-    # mgs <- lapply(ks, function(k) {
-    #     g1 <- mgs[[k]][[gene_id]]
-    #     g2 <- unlist(lapply(mgs[ks != k], `[[`, gene_id))
-    #     mgs[[k]][!g1 %in% g2, , drop = FALSE]
-    # })
-
     # W is of dimension (#groups)x(#features) with W(i,j)
     # equal to weight if j is marker for i, and ~0 otherwise
     W <- vapply(ks, function(k) {
@@ -84,59 +78,6 @@
     dimnames(H) <- list(tp, colnames(x))
     return(list("W" = W, "H" = H))
 }
-
-#' .init_nmf <- function(x,
-#'     groups,
-#'     mgs,
-#'     n_top = NULL,
-#'     gene_id = "gene",
-#'     group_id = "cluster",
-#'     weight_id = "weight") {
-#'     # check validity of input arguments
-#'     if (is.null(n_top)) {
-#'         n_top <- max(table(mgs[[group_id]]))
-#'     }
-#'     stopifnot(
-#'         is.character(gene_id), length(gene_id) == 1,
-#'         is.character(group_id), length(group_id) == 1,
-#'         is.character(weight_id), length(weight_id) == 1,
-#'         c(gene_id, group_id, weight_id) %in% names(mgs),
-#'         is.numeric(n_top), length(n_top) == 1, round(n_top) == n_top)
-#'     
-#'     ng <- nrow(x)
-#'     nc <- ncol(x)
-#'     names(ks) <- ks <- unique(groups)
-#'     
-#'     # subset 'n_top' features
-#'     mgs <- split(mgs, mgs[[group_id]])
-#'     mgs <- lapply(mgs, function(df) {
-#'         o <- order(df[[weight_id]], decreasing = TRUE)
-#'         n <- ifelse(nrow(df) < n_top, nrow(df), n_top)
-#'         df[o, ][seq_len(n), ]
-#'     })
-#'     
-#'     # subset unique features
-#'     mgs <- lapply(ks, function(k) {
-#'         g1 <- mgs[[k]][[gene_id]]
-#'         g2 <- unlist(lapply(mgs[ks != k], `[[`, gene_id))
-#'         mgs[[k]][!g1 %in% g2, , drop = FALSE]
-#'     })
-#'     
-#'     # W is of dimension (#groups)x(#features) with W(i,j)
-#'     # equal to weight if j is marker for i, and ~0 otherwise
-#'     W <- vapply(ks, function(k) {
-#'         w <- numeric(ng) + 1e-12
-#'         names(w) <- rownames(x)
-#'         ws <- mgs[[k]][[weight_id]]
-#'         w[mgs[[k]][[gene_id]]] <- ws
-#'         return(w)
-#'     }, numeric(ng))
-#'     
-#'     # there is no need to initialize H
-#'     tp <- paste0("topic_", seq_len(length(ks)))
-#'     dimnames(W) <- list(rownames(x), tp)
-#'     return(W)
-#' }
 
 #' Filter features from expression matrix
 #'
@@ -222,18 +163,8 @@
         x <- .scale_uv(x)
     }
     
-    # TODO sometimes this can predict all to 0 if not scaled
-    # If I do this we get the same since colSums(W) = 1 for all coummns
-    # Use a very very mild regularization at this step
-    # TODO revert back to native RCPP code works
+    # NNLS projection of each mixture onto the topics
     y <- predict_nmf(as(x, "dgCMatrix"), t(W), L1_nnls, L2_nnls, threads)
-    # y <- RcppML::project(
-    #   A = as(x, "dgCMatrix"),
-    #   w = W,
-    #   L1 = L1_nnls,
-    #   nonneg = TRUE)
-    
-    # TODO set up a test to deal when a column in y is all 0s, meaning all the topics are 0 for that cell type
     
     # Assign names
     rownames(y) <- rownames(mod$h)
@@ -387,39 +318,3 @@
     }
     groups
 }
-
-# Helper function to extract elements of interest from objects NMFfit
-# (NMF package) and nmf (RcppML) and returns a list with relevant information
-# consistent between both of them
-# .extract_nmf <- function(mod, smtx) {
-#     if (is(mod, "NMFfit")) {
-#         mod <- list(
-#             "w" = NMF::basis(mod),
-#             "d" = NULL,
-#             "h" = NMF::coef(mod),
-#             "misc" = list(
-#                 "tol" = NULL,
-#                 "iter" = mod@extra$iteration,
-#                 "runtime" = mod@runtime,
-#                 "mse" = NULL,
-#                 "w_init" = smtx)
-#         )
-#     } else if (is.list(mod)) {
-#         mod <- list(
-#             "w" = mod$w,
-#             "d" = mod$d,
-#             "h" = mod$h,
-#             "misc" = list(
-#                 "tol" = NULL,
-#                 "iter" = NULL,
-#                 "runtime" = NULL,
-#                 "mse" = NULL,
-#                 "w_init" = NULL)
-#         )
-#     } else {
-#         stop("mod is neither an 'NMFfit' or 'nmf' object ")
-#     }
-#     
-#     return(mod)
-# }
- 
