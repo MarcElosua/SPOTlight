@@ -96,7 +96,47 @@ plotSpatialScatterpie <- function(
     # Check necessary packages are installed and if not STOP
     .test_installed("scatterpie")
 
-    # Proportions stored in the object by runDeconvolution(name = ...)
+    y <- .resolve_props(x, y)
+
+    # Class checks
+    stopifnot(
+        # Check x inputs
+        is.matrix(x) || is.data.frame(x) || is(x, "SpatialExperiment"),
+        # Check y inputs
+        is.matrix(y) || is.data.frame(y),
+        # cell_types needs to be a character with max length = ncol(y)
+        is.character(cell_types), length(cell_types) <= ncol(y),
+        all(cell_types %in% colnames(y)),
+        # Check plotting parameters are numeric
+        is.numeric(scatterpie_alpha),
+        is.numeric(pie_scale)
+    )
+
+    # Base plot (with or without the image) and spot coordinates
+    base <- .spatial_base(x, img, slice, image_id, degrees, axis)
+    df <- .spot_data(base$coords, y)
+
+    # Plot
+    base$p + scatterpie::geom_scatterpie(
+        data = df,
+        aes(
+            x = .data[["coord_x"]],
+            y = .data[["coord_y_i"]]
+        ),
+        cols = cell_types,
+        color = NA,
+        alpha = scatterpie_alpha,
+        pie_scale = pie_scale,
+        ...) +
+        # Below not needed bc comes from plotImage
+        # coord_fixed() +
+        theme_void() +
+        theme(legend.key.size = unit(0.5, "lines"))
+    }
+
+# Proportions given as a matrix or data frame, or stored in 'x' as a
+# reducedDim by runDeconvolution(name = ...); by default "SPOTlight"
+.resolve_props <- function(x, y) {
     if (is.null(y))
         y <- "SPOTlight"
     if (is.character(y) && length(y) == 1) {
@@ -109,26 +149,21 @@ plotSpatialScatterpie <- function(
         }
         y <- SingleCellExperiment::reducedDim(x, y)
     }
+    y
+}
 
-    # Class checks
+# Base layer (an empty plot or the image) and the spot coordinates to draw
+# on it: a matrix with columns coord_x, coord_y and coord_y_i (the y to
+# plot) and spot barcodes as rownames. For a SpatialExperiment only the
+# spots of 'slice' are kept and coordinates are scaled to the image.
+.spatial_base <- function(x, img = FALSE, slice = NULL, image_id = NULL,
+    degrees = NULL, axis = NULL) {
     stopifnot(
-        # Check x inputs
         is.matrix(x) || is.data.frame(x) || is(x, "SpatialExperiment"),
-        # Check y inputs
-        is.matrix(y) || is.data.frame(y),
-        # cell_types needs to be a character with max length = ncol(y)
-        is.character(cell_types), length(cell_types) <= ncol(y),
-        all(cell_types %in% colnames(y)),
-        # img not checked since its checked in plotImage()
-        # Check slice and image names
         is.null(slice) || (is.character(slice) && length(slice) == 1),
         is.null(image_id) || (is.character(image_id) && length(image_id) == 1),
-        # Check plotting parameters are numeric
-        is.numeric(scatterpie_alpha),
-        is.numeric(pie_scale),
         is.null(degrees) || is.numeric(degrees),
-        is.null(axis) || axis %in% c("h", "v")
-    )
+        is.null(axis) || axis %in% c("h", "v"))
 
     # For a SpatialExperiment keep only the spots of one sample and find
     # the image (and so the scale factor) to use for it
@@ -145,79 +180,61 @@ plotSpatialScatterpie <- function(
 
     # If image is passed add it as the base layer, if not, no image
     # Need to use isFALSE bc img can have many different inputs
-    # Set ymax to overlap image and piecharts
     if (isFALSE(img)) {
         p <- ggplot() +
             coord_fixed()
         ymax <- NULL
     } else {
-        # Extract image from SE objects when img is TRUE
-        # If image is not TRUE and not FALSE an acceptable class for plotImage
-        # has been passed
+        # Extract image from SE objects when img is TRUE; otherwise an
+        # acceptable class for plotImage has been passed
         if (is_spe && isTRUE(img)) {
             img <- .extract_image(x, slice, image_id)
             img <- .rotate_mirror(img, degrees, axis)
         }
-
         p <- plotImage(x = img)
         ymax <- max(p$coordinates$limits$y)
     }
 
-    # Extract coordinate matrix from x
+    # Extract coordinate matrix from x and name its columns
     if (is_spe) {
         x <- as.matrix(SpatialExperiment::spatialCoords(x))[, c(1, 2)] * sf
     } else {
         x <- as.matrix(x)
     }
-
-    # Name the coordinate columns
     x <- .x_cnames(x)
-
-    # Every spot needs proportions; y may hold more spots than x
-    if (is.null(rownames(x)) || is.null(rownames(y)))
-        stop("'x' and 'y' need rownames (spot barcodes) to be matched.")
-    if (anyDuplicated(rownames(x)) || anyDuplicated(rownames(y)))
-        stop("Spot barcodes (rownames of 'x' and 'y') must be unique.")
-    miss <- setdiff(rownames(x), rownames(y))
-    if (length(miss))
-        stop(sprintf("%d spot(s) in 'x' have no row in 'y', e.g. '%s'.",
-            length(miss), miss[1]))
-
-    df <- data.frame(
-        spot = rownames(x),
-        coord_x = x[, "coord_x"],
-        coord_y = x[, "coord_y"],
-        as.data.frame(y)[rownames(x), , drop = FALSE],
-        check.names = FALSE,
-        row.names = NULL)
 
     # Image rows grow downwards: flip them to overlay the image (or, for a
     # SpatialExperiment without image, to keep the tissue orientation)
-    df$coord_y_i <- if (!is.null(ymax)) {
-        ymax - df$coord_y
+    yi <- if (!is.null(ymax)) {
+        ymax - x[, "coord_y"]
     } else if (is_spe) {
-        -df$coord_y
+        -x[, "coord_y"]
     } else {
-        df$coord_y
+        x[, "coord_y"]
     }
+    list(p = p, coords = cbind(x, coord_y_i = yi))
+}
 
-    # Plot
-    p + scatterpie::geom_scatterpie(
-        data = df,
-        aes(
-            x = .data[["coord_x"]],
-            y = .data[["coord_y_i"]]
-        ),
-        cols = cell_types,
-        color = NA,
-        alpha = scatterpie_alpha,
-        pie_scale = pie_scale,
-        ...) +
-        # Below not needed bc comes from plotImage
-        # coord_fixed() +
-        theme_void() +
-        theme(legend.key.size = unit(0.5, "lines"))
-    }
+# One row per spot of 'coords' with its values from 'y' (matched by
+# barcode; y may hold more spots than coords)
+.spot_data <- function(coords, y) {
+    if (is.null(rownames(coords)) || is.null(rownames(y)))
+        stop("'x' and 'y' need rownames (spot barcodes) to be matched.")
+    if (anyDuplicated(rownames(coords)) || anyDuplicated(rownames(y)))
+        stop("Spot barcodes (rownames of 'x' and 'y') must be unique.")
+    miss <- setdiff(rownames(coords), rownames(y))
+    if (length(miss))
+        stop(sprintf("%d spot(s) in 'x' have no row in 'y', e.g. '%s'.",
+            length(miss), miss[1]))
+    data.frame(
+        spot = rownames(coords),
+        coord_x = coords[, "coord_x"],
+        coord_y = coords[, "coord_y"],
+        coord_y_i = coords[, "coord_y_i"],
+        as.data.frame(y)[rownames(coords), , drop = FALSE],
+        check.names = FALSE,
+        row.names = NULL)
+}
 
 # Name the coordinate columns coord_x and coord_y. Columns already named so
 # are used by name; otherwise the first two columns are x and y, in that order.
