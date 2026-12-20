@@ -32,6 +32,9 @@ jobs:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
       NOT_CRAN: true
+      # R 4.6.x can overlap two Bioconductor releases; explicitly use 3.24
+      # so pak selects the compatible BiocParallel package set.
+      R_BIOC_VERSION: "3.24"
 
     steps:
       - uses: actions/checkout@v4
