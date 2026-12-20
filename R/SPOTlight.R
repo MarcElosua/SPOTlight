@@ -63,8 +63,15 @@
 #'   not a ridge penalty. By default 0.
 #' @param ... additional parameters.
 #'
-#' @return a numeric matrix with rows corresponding to samples
-#'   and columns to groups
+#' @param name \code{NULL} (default) to return a list, or a string to store
+#'   the results in \code{y} and return it, as in \code{runDeconvolution()};
+#'   the trained \code{\link{SPOTlightModel}} is kept in
+#'   \code{metadata(y)[[name]]$model}.
+#'
+#' @return a list with the cell type proportions (\code{mat}, mixtures by
+#'   cell types), the relative residuals (\code{res_ss}) and the NMF model
+#'   (\code{NMF}); or, when \code{name} is given, \code{y} with the results
+#'   stored in it.
 #'
 #' @author Marc Elosua Bayes, Zach DeBruine, and Helena L Crowell
 #'
@@ -128,6 +135,7 @@ SPOTlight <- function(
     L2_nnls_topics = 0,
     L1_nnls_prop = 0,
     L2_nnls_prop = 0,
+    name = NULL,
     ...,
     slot_sc,
     slot_sp) {
@@ -172,6 +180,16 @@ SPOTlight <- function(
         L2_nnls_prop = L2_nnls_prop,
         threads = threads)
     
+    # store the results (and the model) in y
+    if (!is.null(name)) {
+        if (!(is.character(name) && length(name) == 1 &&
+            is(y, "SingleCellExperiment")))
+            stop("'name' must be a single string, and 'y' a ",
+                "SingleCellExperiment or SpatialExperiment to store ",
+                "results in.", call. = FALSE)
+        return(.store_results(y, res, name, model = mod_ls))
+    }
+
     # return list of NMF model & deconvolution matrix
     list(
         "mat" = res[["mat"]],

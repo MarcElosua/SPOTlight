@@ -6,7 +6,7 @@
 \usage{
 plotSpatialScatterpie(
   x,
-  y,
+  y = NULL,
   cell_types = colnames(y),
   img = FALSE,
   slice = NULL,
@@ -30,7 +30,10 @@ scaled by the scale factor of the image selected with \code{slice} and
 
 \item{y}{Matrix or dataframe containing the deconvoluted spots. rownames
 need to be the spot barcodes to match to x. It can contain more spots
-than \code{x}, e.g. all samples of a multi-sample object.}
+than \code{x}, e.g. all samples of a multi-sample object. For a
+SpatialExperiment \code{x}, \code{y} can also be the name of the
+\code{reducedDim} holding the proportions; by default "SPOTlight",
+as stored by \code{runDeconvolution(name = "SPOTlight")}.}
 
 \item{cell_types}{Vector of cell type names to plot. By default uses the
 column names of y.}

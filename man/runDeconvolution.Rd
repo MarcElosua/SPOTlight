@@ -17,6 +17,7 @@ runDeconvolution(
   L1_nnls_prop = 0,
   L2_nnls_prop = 0,
   threads = 0,
+  name = NULL,
   ...,
   slot
 )
@@ -67,12 +68,20 @@ not a ridge penalty. By default 0.}
 \item{threads}{number of OpenMP threads to use, default 0 (all available
 threads).}
 
+\item{name}{\code{NULL} (default) to return a list, or a string to store
+the results in \code{x} (a \code{SingleCellExperiment} or
+\code{SpatialExperiment}) and return it: the proportions as
+\code{reducedDim(x, name)}, the residuals as
+\code{colData(x)[[paste0(name, "_res_ss")]]} and the gene scaling in
+\code{metadata(x)[[name]]$scale}.}
+
 \item{...}{additional parameters.}
 
 \item{slot}{Deprecated; use \code{assay.type}.}
 }
 \value{
-A list with a matrix of cell type proportions (\code{mat}, mixtures
+When \code{name} is given, \code{x} with the results stored in it
+  (see \code{name}). Otherwise a list with a matrix of cell type proportions (\code{mat}, mixtures
   by cell types; proportions below \code{min_prop} are set to 0 and the
   rest rescaled to sum to 1) and one relative residual sum of squares per mixture
   (\code{res_ss}). The latter divides the squared topic reconstruction
@@ -107,6 +116,9 @@ decon <- runDeconvolution(
     x = spe,
     mod = res[["mod"]],
     ref = res[["topic"]])
+# Or pass the whole model, and store the results in the object
+spe <- runDeconvolution(spe, res, name = "SPOTlight", verbose = FALSE)
+head(SingleCellExperiment::reducedDim(spe, "SPOTlight"))
 }
 \author{
 Marc Elosua Bayes, Zach DeBruine, and Helena L Crowell

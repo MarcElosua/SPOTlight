@@ -28,6 +28,7 @@ SPOTlight(
   L2_nnls_topics = 0,
   L1_nnls_prop = 0,
   L2_nnls_prop = 0,
+  name = NULL,
   ...,
   slot_sc,
   slot_sp
@@ -106,14 +107,21 @@ steps. As for \code{L2_nmf}, the Gram diagonal is multiplied by
 \code{1 - L2}, so larger values favour distinct contributions. This is
 not a ridge penalty. By default 0.}
 
+\item{name}{\code{NULL} (default) to return a list, or a string to store
+the results in \code{y} and return it, as in \code{runDeconvolution()};
+the trained \code{\link{SPOTlightModel}} is kept in
+\code{metadata(y)[[name]]$model}.}
+
 \item{...}{additional parameters.}
 
 \item{slot_sc, slot_sp}{Deprecated; use \code{assay.type.sc} and
 \code{assay.type.sp}.}
 }
 \value{
-a numeric matrix with rows corresponding to samples
-  and columns to groups
+a list with the cell type proportions (\code{mat}, mixtures by
+  cell types), the relative residuals (\code{res_ss}) and the NMF model
+  (\code{NMF}); or, when \code{name} is given, \code{y} with the results
+  stored in it.
 }
 \description{
 This is the backbone function which takes in single cell

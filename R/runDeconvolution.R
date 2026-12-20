@@ -27,9 +27,16 @@
 #'   an earlier call. Passing it makes the estimates of a mixture independent
 #'   of the other mixtures deconvolved with it, e.g. when processing a
 #'   dataset in batches.
+#' @param name \code{NULL} (default) to return a list, or a string to store
+#'   the results in \code{x} (a \code{SingleCellExperiment} or
+#'   \code{SpatialExperiment}) and return it: the proportions as
+#'   \code{reducedDim(x, name)}, the residuals as
+#'   \code{colData(x)[[paste0(name, "_res_ss")]]} and the gene scaling in
+#'   \code{metadata(x)[[name]]$scale}.
 #' @inheritParams SPOTlight
 #'
-#' @return A list with a matrix of cell type proportions (\code{mat}, mixtures
+#' @return When \code{name} is given, \code{x} with the results stored in it
+#'   (see \code{name}). Otherwise a list with a matrix of cell type proportions (\code{mat}, mixtures
 #'   by cell types; proportions below \code{min_prop} are set to 0 and the
 #'   rest rescaled to sum to 1) and one relative residual sum of squares per mixture
 #'   (\code{res_ss}). The latter divides the squared topic reconstruction
@@ -61,6 +68,9 @@
 #'     x = spe,
 #'     mod = res[["mod"]],
 #'     ref = res[["topic"]])
+#' # Or pass the whole model, and store the results in the object
+#' spe <- runDeconvolution(spe, res, name = "SPOTlight", verbose = FALSE)
+#' head(SingleCellExperiment::reducedDim(spe, "SPOTlight"))
 NULL
 
 #' @rdname runDeconvolution
@@ -79,6 +89,7 @@ runDeconvolution <- function(
     L1_nnls_prop = 0,
     L2_nnls_prop = 0,
     threads = 0,
+    name = NULL,
     ...,
     slot) {
     if (!missing(slot))
@@ -119,6 +130,13 @@ runDeconvolution <- function(
     .check_penalty(L1_nnls_prop, "L1_nnls_prop")
     .check_penalty(L2_nnls_prop, "L2_nnls_prop")
     .check_count(threads, "threads")
+
+    if (!is.null(name) && !(is.character(name) && length(name) == 1 &&
+        is(x, "SingleCellExperiment")))
+        stop("'name' must be a single string, and 'x' a ",
+            "SingleCellExperiment or SpatialExperiment to store results in.",
+            call. = FALSE)
+    obj <- x
 
     # Extract expression matrix
     if (!is.matrix(x))
@@ -177,6 +195,9 @@ runDeconvolution <- function(
     residuals <- mat - crossprod(ref_scale, pred)
     err <- colSums(residuals^2) / colSums(mat^2)
 
-    return(list("mat" = t(res), "res_ss" = err, "scale" = attr(mat, "scale")))
+    out <- list("mat" = t(res), "res_ss" = err, "scale" = attr(mat, "scale"))
+    if (!is.null(name))
+        return(.store_results(obj, out, name))
+    return(out)
 }
 

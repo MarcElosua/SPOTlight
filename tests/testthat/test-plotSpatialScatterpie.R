@@ -161,3 +161,18 @@ test_that("plotSpatialScatterpie - y can hold extra spots, not fewer", {
     expect_silent(plotSpatialScatterpie(spe, big))
     expect_error(plotSpatialScatterpie(spe, spe_y[-1, ]), "no row in 'y'")
 })
+
+test_that("plotSpatialScatterpie - proportions stored in the object", {
+    s <- .mock_spe("s1")
+    props <- .mock_props(s)
+    SingleCellExperiment::reducedDim(s, "SPOTlight") <- props
+    SingleCellExperiment::reducedDim(s, "other") <- props[, 3:1]
+    a <- .spot_df(plotSpatialScatterpie(s))
+    b <- .spot_df(plotSpatialScatterpie(s, props))
+    expect_identical(a, b)
+    c2 <- plotSpatialScatterpie(s, "other")
+    expect_identical(levels(c2$layers[[1]]$data$type), colnames(props)[3:1])
+    expect_error(plotSpatialScatterpie(s, "missing"), "'missing' not found")
+    expect_error(plotSpatialScatterpie(SpatialExperiment::spatialCoords(s)),
+        "name of a reducedDim")
+})

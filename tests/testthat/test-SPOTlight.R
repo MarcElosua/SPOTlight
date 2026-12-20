@@ -393,3 +393,36 @@ test_that("slot arguments are deprecated but still work", {
             verbose = FALSE),
         "'slot' is deprecated; use 'assay.type' instead.", fixed = TRUE)
 })
+
+# ------------------------------------------------------------------------------
+# ----  Storing results in the object  -----------------------------------------
+# ------------------------------------------------------------------------------
+test_that("results can be stored in the mixture object", {
+    args <- list(groups = sce$type, mgs = mgs, weight_id = "weight",
+        group_id = "type", gene_id = "gene", verbose = FALSE)
+    ref <- do.call(SPOTlight, c(list(x = sce, y = spe), args))
+    out <- do.call(SPOTlight, c(list(x = sce, y = spe, name = "SPOTlight"),
+        args))
+    expect_s4_class(out, "SingleCellExperiment")
+    expect_identical(colnames(out), colnames(spe))
+    expect_equal(SingleCellExperiment::reducedDim(out, "SPOTlight"),
+        ref$mat[colnames(spe), ])
+    expect_equal(out$SPOTlight_res_ss, unname(ref$res_ss[colnames(spe)]))
+    md <- S4Vectors::metadata(out)$SPOTlight
+    expect_s4_class(md$model, "SPOTlightModel")
+    expect_true(is.numeric(md$scale))
+    # existing metadata is kept
+    expect_identical(S4Vectors::metadata(out)$props,
+        S4Vectors::metadata(spe)$props)
+    # runDeconvolution() stores the same, under any name
+    dec <- runDeconvolution(spe, md$model, name = "decon", verbose = FALSE)
+    expect_equal(SingleCellExperiment::reducedDim(dec, "decon"),
+        SingleCellExperiment::reducedDim(out, "SPOTlight"))
+    expect_error(
+        runDeconvolution(counts(spe), md$model, name = "x", verbose = FALSE),
+        "'name' must be a single string")
+    expect_error(
+        do.call(SPOTlight, c(list(x = sce, y = counts(spe), name = "x"),
+            args)),
+        "'name' must be a single string")
+})

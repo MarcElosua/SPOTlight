@@ -54,6 +54,20 @@
     invisible(TRUE)
 }
 
+# Store deconvolution results in a SingleCellExperiment (or subclass):
+# proportions as a reducedDim, residuals in colData, scaling in metadata
+#' @importFrom SingleCellExperiment reducedDim<-
+.store_results <- function(x, res, name, model = NULL) {
+    .test_installed(c("SummarizedExperiment", "S4Vectors"))
+    mat <- res$mat[colnames(x), , drop = FALSE]
+    reducedDim(x, name) <- mat
+    x[[paste0(name, "_res_ss")]] <- unname(res$res_ss[colnames(x)])
+    md <- S4Vectors::metadata(x)
+    md[[name]] <- list(scale = res$scale, model = model)
+    S4Vectors::metadata(x) <- md
+    x
+}
+
 # Map a deprecated argument onto its replacement, with a warning
 .deprecated_arg <- function(old, new, value) {
     warning(sprintf("'%s' is deprecated; use '%s' instead.", old, new),
