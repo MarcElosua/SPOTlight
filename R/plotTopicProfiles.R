@@ -7,9 +7,11 @@
 #'   \code{facet = TRUE}. Ideal training will return all the cell from the same
 #'   cell type to share a unique topic profile.
 #'
-#' @param x \code{list} object obtained from \code{SPOTlight}.
-#' @param y vector of group labels. Should be of length
-#'   \code{ncol(res_lvl1$NMF$h)}.
+#' @param x the NMF model: the \code{NMF} element of the list returned by
+#'   \code{SPOTlight()}, or the \code{mod} element of the list returned by
+#'   \code{trainNMF()}.
+#' @param y vector of group labels, one per cell used to train the model
+#'   (length \code{ncol(x$h)}).
 #' @param facet logical indicating whether to stratify by group.
 #'   If \code{FALSE} (default), weights will be the median across cells
 #'   for each group (point = topic weight for a given cell type).
