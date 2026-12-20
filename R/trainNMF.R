@@ -20,9 +20,10 @@
 
 #' @inheritParams SPOTlight
 #'
-#' @return a list where the first element is a list with the NMF model
-#'   information and the second is a matrix containing the topic profiles
-#'   learnt per cell type. Topic k (\code{topic_k}) is seeded with the
+#' @return a \code{\link{SPOTlightModel}}: a list where the first element
+#'   (\code{mod}) is a list with the NMF model information and the second
+#'   (\code{topic}) is a matrix containing the topic profiles learnt per
+#'   cell type. Topic k (\code{topic_k}) is seeded with the
 #'   markers of the k-th cell type in sorted order, i.e. the k-th row of the
 #'   topic profile matrix. The model also holds the number of iterations
 #'   run (\code{iter}) and the tolerance reached (\code{tol}); a warning is
@@ -207,5 +208,9 @@ trainNMF <- function(
     # get topic profiles per cell type
     topic <- .topic_profiles(mod, groups)
 
-    return(list("mod" = mod, "topic" = topic))
+    params <- list(
+        n_top = n_top, scale = scale, hvg = length(hvg),
+        L1_nmf = L1_nmf, L2_nmf = L2_nmf, tol = tol, maxit = maxit,
+        n_cells = table(groups))
+    return(.SPOTlightModel(mod, topic, params))
 }

@@ -11,10 +11,13 @@
 #' @param x mixture dataset: a numeric matrix, \code{dgCMatrix},
 #'   \code{DelayedMatrix}, or a \code{SummarizedExperiment} such as a
 #'   \code{SpatialExperiment}.
-#' @param mod object as obtained from trainNMF.
+#' @param mod the \code{\link{SPOTlightModel}} returned by \code{trainNMF()},
+#'   or its \code{mod} element (the NMF model).
 #' @param ref object of class matrix containing the topic profiles for each cell
 #'  type as obtained from trainNMF. Rows represent cell types and columns
-#'  represent topics. Named topics are matched to the model by name.
+#'  represent topics. Named topics are matched to the model by name. Not
+#'  needed when \code{mod} is a \code{SPOTlightModel}, whose topic profiles
+#'  are used by default.
 #' @param assay.type name of the assay of \code{x} to use when it is a
 #'   \code{SummarizedExperiment}. By default "counts".
 #' @param slot Deprecated; use \code{assay.type}.
@@ -66,7 +69,7 @@ NULL
 runDeconvolution <- function(
     x,
     mod,
-    ref,
+    ref = NULL,
     scale = TRUE,
     min_prop = 0.01,
     verbose = TRUE,
@@ -80,6 +83,16 @@ runDeconvolution <- function(
     slot) {
     if (!missing(slot))
         assay.type <- .deprecated_arg("slot", "assay.type", slot)
+
+    # A whole model carries its own topic profiles
+    if (is(mod, "SPOTlightModel")) {
+        if (is.null(ref))
+            ref <- mod$topic
+        mod <- mod$mod
+    }
+    if (is.null(ref))
+        stop("'ref' is needed unless 'mod' is a SPOTlightModel.",
+            call. = FALSE)
 
     # Class checks
     stopifnot(

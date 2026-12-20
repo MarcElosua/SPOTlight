@@ -27,7 +27,8 @@ Imports:
   methods,
   SingleCellExperiment,
   sparseMatrixStats,
-  stats
+  stats,
+  utils
 Suggests:
   BiocStyle,
   colorBlindness,

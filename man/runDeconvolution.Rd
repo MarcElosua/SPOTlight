@@ -7,7 +7,7 @@
 runDeconvolution(
   x,
   mod,
-  ref,
+  ref = NULL,
   scale = TRUE,
   min_prop = 0.01,
   verbose = TRUE,
@@ -26,11 +26,14 @@ runDeconvolution(
 \code{DelayedMatrix}, or a \code{SummarizedExperiment} such as a
 \code{SpatialExperiment}.}
 
-\item{mod}{object as obtained from trainNMF.}
+\item{mod}{the \code{\link{SPOTlightModel}} returned by \code{trainNMF()},
+or its \code{mod} element (the NMF model).}
 
 \item{ref}{object of class matrix containing the topic profiles for each cell
 type as obtained from trainNMF. Rows represent cell types and columns
-represent topics. Named topics are matched to the model by name.}
+represent topics. Named topics are matched to the model by name. Not
+needed when \code{mod} is a \code{SPOTlightModel}, whose topic profiles
+are used by default.}
 
 \item{scale}{logical specifying whether to scale the mixture counts of
 each gene to unit variance across the mixtures passed, or the named
