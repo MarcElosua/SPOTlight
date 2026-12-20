@@ -20,7 +20,7 @@ spe1 <- SpatialExperiment::SpatialExperiment(
     expect_identical(nrow(mtr), length(rss))
     expect_identical(sort(rownames(mtr)), sort(names(rss)))
     
-    dif <- rowSums((mtr - metadata(spe)$props)^2)
+    dif <- rowSums((mtr - S4Vectors::metadata(spe)$props)^2)
     median_ss <- median(dif)
     mean_ss <- mean(dif)
     expect_true(mean_ss < 0.1 & median_ss < 0.1)
@@ -96,3 +96,28 @@ test_that("runDeconvolution x matrices", {
     .checks(decon, sce, spe)
 })
 
+
+# ------------------------------------------------------------------------------
+# ----  Edge cases  ------------------------------------------------------------
+# ------------------------------------------------------------------------------
+test_that("runDeconvolution handles a single mixture", {
+    one <- as.matrix(counts(spe))[, 1, drop = FALSE]
+    # Unit-variance scaling is undefined for one column: clear error
+    expect_error(
+        runDeconvolution(one, res[["mod"]], res[["topic"]], verbose = FALSE),
+        "at least 2 columns")
+    decon <- runDeconvolution(
+        one, res[["mod"]], res[["topic"]], scale = FALSE, verbose = FALSE)
+    expect_identical(dim(decon$mat), c(1L, length(unique(sce$type))))
+    expect_identical(rownames(decon$mat), colnames(one))
+    expect_equal(sum(decon$mat), 1)
+})
+
+test_that(".scale_uv() leaves constant genes finite", {
+    x <- matrix(c(1, 1, 1, 0, 2, 4), nrow = 2, byrow = TRUE,
+        dimnames = list(c("g1", "g2"), c("a", "b", "c")))
+    y <- .scale_uv(x)
+    expect_true(all(is.finite(y)))
+    expect_identical(y["g1", ], x["g1", ])
+    expect_equal(stats::sd(y["g2", ]), 1)
+})

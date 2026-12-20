@@ -135,7 +135,7 @@ trainNMF <- function(
     mod_genes <- intersect(mod_genes, intersect(rownames(x), y))
     
     # drop features that are undetected in single-cell and/or mixture data
-    x <- .filter(x[mod_genes, ], y)
+    x <- .filter(x[mod_genes, , drop = FALSE], y)
     
     mgs <- mgs[mgs[[gene_id]] %in% rownames(x), ]
 

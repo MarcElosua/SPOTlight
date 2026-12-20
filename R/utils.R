@@ -1,11 +1,14 @@
 #' @importFrom sparseMatrixStats rowSds
 .scale_uv <- function(x) {
+    if (ncol(x) < 2)
+        stop("Scaling to unit variance needs at least 2 columns (cells or ",
+            "spots); got ", ncol(x), ". Use scale = FALSE for a single one.")
     sds <- rowSds(x, na.rm = TRUE)
-    # TODO find a more efficient way of scaling the matrix
-    # t1 <- t(scale(t(x), center = FALSE, scale = sds))
+    # A gene with the same value everywhere has sd 0: leave it unscaled
+    # rather than dividing by 0.
+    sds[sds == 0] <- 1
     # Scale by gene (each row by its sd) for unit variance
-    t1 <- x / sds
-    t1
+    x / sds
 }
 
 #' @importFrom Matrix Matrix
@@ -152,7 +155,7 @@
     
     # keep only shared features
     if (!is.null(y))
-        x <- x[intersect(rownames(x), y), ]
+        x <- x[intersect(rownames(x), y), , drop = FALSE]
     
     if (nrow(x) < 10) {
         stop(
@@ -189,14 +192,14 @@
     # Return a warning about genes being removed
     if (!all(g0) & verbose)
         message("Removing genes in mixture matrix that are all 0s")
-    x <- x[g0, ]
+    x <- x[g0, , drop = FALSE]
     
     # Subset to shared genes between SP and SC
     if (verbose)
         message("Keep intersection of genes between W and mixture matrix")
     gi <- intersect(rownames(W), rownames(x))
-    x <- x[gi, ]
-    W <- W[gi, ]
+    x <- x[gi, , drop = FALSE]
+    W <- W[gi, , drop = FALSE]
     
     # Check there are enough shared features
     if (nrow(x) < 10) {
