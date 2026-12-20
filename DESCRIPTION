@@ -1,5 +1,5 @@
 Package: SPOTlight
-Version: 1.19.4
+Version: 1.19.5
 Type: Package
 Title: `SPOTlight`: Spatial Transcriptomics Deconvolution
 Description: `SPOTlight` provides a method to deconvolute spatial transcriptomics
@@ -22,6 +22,7 @@ Authors@R: c(
 Depends: R (>= 4.5.0)
 Imports:
   ggplot2,
+  grDevices,
   grid,
   Matrix,
   methods,
@@ -36,7 +37,6 @@ Suggests:
   DropletUtils,
   ExperimentHub,
   ggcorrplot,
-  grDevices,
   igraph,
   jpeg,
   knitr,
@@ -55,9 +55,12 @@ LinkingTo:
     Rcpp, 
     RcppEigen
 biocViews: 
+  GeneExpression,
+  Regression,
   SingleCell, 
   Spatial,
-  StatisticalMethod
+  StatisticalMethod,
+  Transcriptomics
 License: GPL-3
 Encoding: UTF-8
 RoxygenNote: 7.3.3

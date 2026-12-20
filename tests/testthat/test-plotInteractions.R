@@ -21,7 +21,7 @@ x[, 10] <- -1
 
 test_that("plotInteractions(), which = 'heatmap', metric = default", {
     p <- plotInteractions(x, "heatmap")
-    expect_is(p, "ggplot")
+    expect_s3_class(p, "ggplot")
     expect_true(all(c(p$data$pi, p$data$pj) >= 0, na.rm = TRUE))
     expect_true(all(c(p$data$pi, p$data$pj) <= 1, na.rm = TRUE))
     expect_true(is.integer(p$data$n))
@@ -30,7 +30,7 @@ test_that("plotInteractions(), which = 'heatmap', metric = default", {
 
 test_that("plotInteractions(), which = 'heatmap', metric = 'jaccard'", {
     p <- plotInteractions(x, "heatmap", "jaccard")
-    expect_is(p, "ggplot")
+    expect_s3_class(p, "ggplot")
     expect_true(all(c(p$data$pi, p$data$pj) >= 0, na.rm = TRUE))
     expect_true(all(c(p$data$pi, p$data$pj) <= 1, na.rm = TRUE))
     expect_true(is.integer(p$data$n))
@@ -42,7 +42,7 @@ test_that("plotInteractions(), which = 'heatmap', tunning", {
         scale_fill_gradient(low = "#FFFF00", high = "#FF0000")
 
     # Same base checks
-    expect_is(p, "ggplot")
+    expect_s3_class(p, "ggplot")
     expect_true(all(c(p$data$pi, p$data$pj) >= 0, na.rm = TRUE))
     expect_true(all(c(p$data$pi, p$data$pj) <= 1, na.rm = TRUE))
     expect_true(is.integer(p$data$n))
@@ -67,13 +67,13 @@ test_that("plotInteractions(), which = 'heatmap', tunning", {
 
 test_that("plotInteractions(), which = 'network', metric = 'default'", {
     p <- .(plotInteractions(x, "network"))
-    expect_is(p, "recordedplot")
+    expect_s3_class(p, "recordedplot")
     p[[1]][[6]][[2]]$col
 })
 
 test_that("plotInteractions(), which = 'network', metric = 'jaccard'", {
     p <- .(plotInteractions(x, "network", "jaccard"))
-    expect_is(p, "recordedplot")
+    expect_s3_class(p, "recordedplot")
     p[[1]][[6]][[2]]$col
 })
 
@@ -86,7 +86,7 @@ test_that("plotInteractions(), which = 'network', tunning", {
         vertex.label.font = 2,
         vertex.label.color = "maroon"
     ))
-    expect_is(p, "recordedplot")
+    expect_s3_class(p, "recordedplot")
     # Test edge color
     expect_equal(p[[1]][[6]][[2]]$col, "cyan")
     # Vertex label color and font

@@ -8,7 +8,7 @@ mgs <- getMGS(sce)
 test_that(".scale_uv()", {
     x <- counts(sce)
     y <- .scale_uv(x)
-    expect_is(y, "matrix")
+    expect_true(is.matrix(y))
     expect_identical(dim(y), dim(x))
     expect_identical(dimnames(y), dimnames(x))
     expect_true(all(abs(1 - sparseMatrixStats::rowVars(y)) < 1e-12))
@@ -42,7 +42,7 @@ test_that("NMF", {
     args <- c(defs, list(x., rownames(y.), groups, mgs))
     fit <- expect_silent(do.call(trainNMF, args))
     mod <- fit[["mod"]]
-    expect_is(mod, "list")
+    expect_type(mod, "list")
     expect_true(!all(c(i, j) %in% rownames(mod)))
     # Only marker genes should be present - we don't use hvg here
     expect_true(all(rownames(mod) %in% mgs$gene))
@@ -51,7 +51,7 @@ test_that("NMF", {
     args <- c(defs, list(x, rownames(y), groups, mgs))
     fit <- expect_silent(do.call(trainNMF, args))
     mod <- fit[["mod"]]
-    expect_is(mod, "list")
+    expect_type(mod, "list")
     # Remove genes since these can change depending on 
     # filtering, mgs, hvg, all 0...
     expect_identical(
@@ -66,14 +66,14 @@ test_that("NMF", {
     # should give a square numeric matrix
     # of dimension (#groups) x (#groups)
     ref <- .topic_profiles(mod, groups)
-    expect_is(ref, "matrix")
+    expect_true(is.matrix(ref))
     expect_equal(dim(ref), rep(n_groups, 2))
     expect_identical(rownames(ref), group_ids)
     expect_identical(colnames(ref), paste0("topic_", 1:nrow(ref)))
     
     # + .pred_hp ----
     fqs <- .pred_hp(x, mod)
-    expect_is(fqs, "matrix")
+    expect_true(is.matrix(fqs))
     expect_true(is.numeric(x))
     expect_true(all(fqs >= 0))
     expect_equal(dim(fqs), c(n_groups, ncol(x)))
@@ -88,7 +88,7 @@ test_that("NMF", {
     res <- runDeconvolution(x = y, mod = mod, ref = ref)
     mat <- res[[1]]
     err <- res[[2]]
-    expect_is(mat, "matrix")
+    expect_true(is.matrix(mat))
     expect_true(is.numeric(err))
     expect_true(is.numeric(x))
     expect_true(all(mat >= 0 & mat <= 1))
@@ -122,7 +122,7 @@ test_that(".extract_counts()", {
 test_that("scale_uv()", {
     x <- counts(sce)
     y <- .scale_uv(x)
-    expect_is(y, "matrix")
+    expect_true(is.matrix(y))
     expect_identical(dim(y), dim(x))
     expect_identical(dimnames(y), dimnames(x))
     expect_true(all(abs(1 - rowVars(y)) < 1e-12))

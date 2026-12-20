@@ -7,7 +7,7 @@ rownames(x) <- paste0("spot", seq_len(nrow(x)))
 colnames(x) <- paste0("type", seq_len(ncol(x)))
 
 .checks <- function(p) {
-    expect_is(p, "ggplot")
+    expect_s3_class(p, "ggplot")
     expect_true(all(p$data$p >= 0))
     expect_true(all(p$data$p <= 1))
     expect_true(is.numeric(p$data$value))
@@ -90,7 +90,7 @@ test_that("plotCorrelationMatrix() p.mat", {
     )
 
     # Make sure the p value is not computed
-    expect_is(p, "ggplot")
+    expect_s3_class(p, "ggplot")
     expect_true(is.numeric(p$data$value))
     expect_true(max(p$data$value) == 1)
     expect_true(nrow(p$data) == m * m)

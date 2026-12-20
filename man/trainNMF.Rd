@@ -35,10 +35,9 @@ trainNMF(
 data or a character vector with the rownames of the mixture dataset to 
 subset the gene set used to the intersection between them.}
 
-\item{groups}{character vector of group labels for cells in \code{x}.
-When \code{x} is a \code{SingleCellExperiment}.,
-defaults to \code{colLabels(x)} and \code{Idents(x)}, respectively.
-Make sure groups is not a Factor.}
+\item{groups}{character vector or factor of group labels (e.g. cell
+types) for the cells in \code{x}. When \code{x} is a
+\code{SingleCellExperiment}, defaults to \code{colLabels(x)}.}
 
 \item{mgs}{\code{data.frame} or \code{DataFrame} of marker genes.
 Must contain columns holding gene identifiers, group labels and
@@ -72,8 +71,9 @@ is multiplied by \code{1 - L2_nmf} (as in RcppML), which increases the
 angle between factors and so their distinctness. This is not a ridge
 penalty. By default 0.}
 
-\item{tol}{tolerance of the NMF model at convergence, the Pearson correlation 
-distance between models across consecutive iterations (1e-5 is publication quality)}
+\item{tol}{tolerance of the NMF model at convergence, the Pearson
+correlation distance between models across consecutive iterations
+(1e-5 is publication quality).}
 
 \item{maxit}{maximum number of NMF iterations for fitting. A warning is
 given if the model has not converged (see \code{tol}) by then.}

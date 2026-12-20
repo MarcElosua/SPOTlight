@@ -11,9 +11,9 @@ mgs <- getMGS(sce)
 .checks <- function(decon, sce) {
     mtr <- decon[[1]]
     rss <- decon[[2]]
-    expect_is(decon, "list")
-    expect_is(mtr, "matrix")
-    expect_is(rss, "numeric")
+    expect_type(decon, "list")
+    expect_true(is.matrix(mtr))
+    expect_type(rss, "double")
     expect_identical(ncol(mtr), length(unique(sce$type)))
     expect_identical(nrow(mtr), length(rss))
 }

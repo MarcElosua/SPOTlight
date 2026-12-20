@@ -1,3 +1,16 @@
+v1.19.5 ------------------------------------------------------------------------
+
+- New plotSpatialProportions() (one panel per cell type) and
+  plotSpatialResiduals() (res_ss on the tissue). Both take the same
+  inputs as plotSpatialScatterpie() and read results stored with
+  name = "SPOTlight".
+- plotSpatialScatterpie(): colour-blind-safe default colours (Okabe-Ito)
+  and a new 'colors' argument.
+- Vignette: a quick start on simulated data, an up-to-date description
+  of the method, and the new plots.
+- NEWS entries for releases 1.0 to 1.18; documentation fixes; new
+  biocViews; tests use current testthat expectations.
+
 v1.19.4 ------------------------------------------------------------------------
 
 - runDeconvolution() returns the gene scaling it used ('scale') and
@@ -90,9 +103,61 @@ v1.19.1 ------------------------------------------------------------------------
   character labels, types absent from a spot were previously dropped,
   which misaligned the stored proportions.
 
+v1.18.0 ------------------------------------------------------------------------
+
+- Bioconductor 3.24 release.
+
+v1.16.0 ------------------------------------------------------------------------
+
+- Bioconductor 3.23 release.
+
+v1.14.0 ------------------------------------------------------------------------
+
+- Bioconductor 3.22 release.
+
+v1.12.2 ------------------------------------------------------------------------
+
+- Fix errors and warnings from Bioconductor checks.
+
+v1.12.1 ------------------------------------------------------------------------
+
+- Remove the remaining Seurat support and update plotTopicProfiles().
+
+v1.12.0 ------------------------------------------------------------------------
+
+- Bioconductor 3.21 release.
+
+v1.10.0 ------------------------------------------------------------------------
+
+- Bioconductor 3.20 release.
+
+v1.8.0 -------------------------------------------------------------------------
+
+- Bioconductor 3.19 release. Seurat is no longer a required dependency.
+
+v1.6.0 -------------------------------------------------------------------------
+
+- Bioconductor 3.18 release. Later patches fixed the NAMESPACE,
+  removed a pinned Matrix version and suggest na.omit() when the
+  proportions passed to plotCorrelationMatrix() contain NAs.
+
+v1.4.0 -------------------------------------------------------------------------
+
+- Bioconductor 3.17 release. Scale the reference topic profiles
+  (ref_scale) in runDeconvolution(); clearer stop messages.
+
+v1.2.0 -------------------------------------------------------------------------
+
+- Bioconductor 3.16 release.
+
+v1.0.0 -------------------------------------------------------------------------
+
+- First Bioconductor release (3.15). Patches 1.0.1 and 1.0.2
+  fixed check NOTEs.
+
 v0.99.1 ------------------------------------------------------------------------
 
-- text
+- Bioconductor submission updates.
 
 v0.99.0 ------------------------------------------------------------------------
 

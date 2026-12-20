@@ -35,11 +35,11 @@
 #'   \code{metadata(x)[[name]]$scale}.
 #' @inheritParams SPOTlight
 #'
-#' @return When \code{name} is given, \code{x} with the results stored in it
-#'   (see \code{name}). Otherwise a list with a matrix of cell type proportions (\code{mat}, mixtures
-#'   by cell types; proportions below \code{min_prop} are set to 0 and the
-#'   rest rescaled to sum to 1) and one relative residual sum of squares per mixture
-#'   (\code{res_ss}). The latter divides the squared topic reconstruction
+#' @return When \code{name} is given, \code{x} with the results stored in
+#'   it (see \code{name}). Otherwise a list with a matrix of cell type
+#'   proportions (\code{mat}, mixtures by cell types; proportions below
+#'   \code{min_prop} are set to 0 and the rest rescaled to sum to 1) and one
+#'   relative residual sum of squares per mixture (\code{res_ss}). The latter divides the squared topic reconstruction
 #'   error by the sum of squared observed topic coefficients, and is
 #'   \code{NaN} when all observed topic coefficients are zero. The third
 #'   element, \code{scale}, holds the gene standard deviations used to

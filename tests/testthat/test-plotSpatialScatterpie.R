@@ -176,3 +176,22 @@ test_that("plotSpatialScatterpie - proportions stored in the object", {
     expect_error(plotSpatialScatterpie(SpatialExperiment::spatialCoords(s)),
         "name of a reducedDim")
 })
+
+test_that("plotSpatialScatterpie - colour-blind-safe default colours", {
+    p <- plotSpatialScatterpie(spe, spe_y)
+    sc <- p$scales$get_scales("fill")
+    expect_identical(unname(sc$palette(3)), .spotlight_palette(3))
+    expect_identical(.spotlight_palette(2), c("#E69F00", "#56B4E9"))
+    expect_length(unique(.spotlight_palette(12)), 12)
+    # user colours, named or in cell type order
+    cols <- c(type1 = "red", type2 = "green", type3 = "blue")
+    p2 <- plotSpatialScatterpie(spe, spe_y, colors = rev(cols))
+    expect_identical(p2$scales$get_scales("fill")$palette(3)[names(cols)],
+        cols)
+    p3 <- plotSpatialScatterpie(spe, spe_y, colors = unname(cols))
+    expect_identical(p3$scales$get_scales("fill")$palette(3)[names(cols)],
+        cols)
+    expect_error(plotSpatialScatterpie(spe, spe_y, colors = cols[1:2]))
+    expect_error(plotSpatialScatterpie(spe, spe_y,
+        colors = c(a = "red", b = "green", c = "blue")), "every cell type")
+})

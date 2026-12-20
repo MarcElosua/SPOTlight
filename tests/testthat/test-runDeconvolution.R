@@ -12,9 +12,9 @@ spe1 <- SpatialExperiment::SpatialExperiment(
 .checks <- function(decon, sce, spe) {
     mtr <- decon[[1]]
     rss <- decon[[2]]
-    expect_is(decon, "list")
-    expect_is(mtr, "matrix")
-    expect_is(rss, "numeric")
+    expect_type(decon, "list")
+    expect_true(is.matrix(mtr))
+    expect_type(rss, "double")
     expect_identical(ncol(mtr), length(unique(sce$type)))
     expect_identical(sort(colnames(mtr)), sort(unique(as.character(sce$type))))
     expect_identical(nrow(mtr), length(rss))
