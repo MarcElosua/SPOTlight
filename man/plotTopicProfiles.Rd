@@ -7,10 +7,12 @@
 plotTopicProfiles(x, y, facet = FALSE, min_prop = 0.01, ncol = NULL)
 }
 \arguments{
-\item{x}{\code{list} object obtained from \code{SPOTlight}.}
+\item{x}{the NMF model: the \code{NMF} element of the list returned by
+\code{SPOTlight()}, or the \code{mod} element of the list returned by
+\code{trainNMF()}.}
 
-\item{y}{vector of group labels. Should be of length
-\code{ncol(res_lvl1$NMF$h)}.}
+\item{y}{vector of group labels, one per cell used to train the model
+(length \code{ncol(x$h)}).}
 
 \item{facet}{logical indicating whether to stratify by group.
 If \code{FALSE} (default), weights will be the median across cells
