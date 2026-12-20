@@ -6,18 +6,24 @@
 #'   proportions of the cell types within each spot. It returns a plot where
 #'   each spot is a piechart showing proportions of the cell type composition.
 #'
-#' @param x Object containing the spots coordinates, it can be an object of class
-#'   SpatialExperiment, dataframe or matrix. For the latter two
-#'   rownames should have the spot barcodes to match x. If a matrix it has to
-#'   of dimensions nrow(y) x 2 where the columns are the x and y coordinates
-#'   in that order.
+#' @param x Object containing the spots coordinates, it can be an object of
+#'   class SpatialExperiment, dataframe or matrix. For the latter two
+#'   rownames should have the spot barcodes to match y. The first two columns
+#'   are taken as the x and y coordinates, in that order, unless the columns
+#'   are named \code{coord_x} and \code{coord_y}. For a SpatialExperiment,
+#'   \code{spatialCoords(x)} is used (x = image column, y = image row) and
+#'   scaled by the scale factor of the image selected with \code{slice} and
+#'   \code{image_id}.
 #' @param y Matrix or dataframe containing the deconvoluted spots. rownames
-#'   need to be the spot barcodes to match to x.
+#'   need to be the spot barcodes to match to x. It can contain more spots
+#'   than \code{x}, e.g. all samples of a multi-sample object.
 #' @param img Logical TRUE or FALSE indicating whether to plot the image or not.
 #'   Objects of classes accepted by \code{plotImage} can also be passed and
 #'   that image will be used. By default FALSE.
-#' @param slice Character string indicating which slice to plot if img is TRUE.
-#'   By default uses the first image.
+#' @param slice Character string indicating which sample to plot when
+#'   \code{x} is a SpatialExperiment. Only the spots of that sample are
+#'   drawn. By default the sample of the first image (or the first sample
+#'   when there are no images).
 #' @param cell_types Vector of cell type names to plot. By default uses the
 #'   column names of y.
 #' @param scatterpie_alpha Numeric scalar to set the alpha of the pie charts.
@@ -25,12 +31,24 @@
 #' @param pie_scale Numeric scalar to set the size of the pie charts.
 #'   By default 0.4.
 #' @param degrees From SpatialExperiment rotateImg. For clockwise (degrees > 0)
-#'  and counter-clockwise (degrees < 0) rotation. By default NULL.
+#'  and counter-clockwise (degrees < 0) rotation. Only the image is rotated,
+#'  not the spots. By default NULL.
 #' @param axis From SpatialExperiment mirrorImg. When a SpatialExperiment object
 #'   is passed as the image return the mirror image. For horizontal (axis = "h")
-#'    and vertical (axis = "v") mirroring. By default NULL.
+#'    and vertical (axis = "v") mirroring. Only the image is mirrored, not the
+#'    spots. By default NULL.
+#' @param image_id Character string indicating which image of \code{slice} to
+#'   use when \code{x} is a SpatialExperiment with more than one image per
+#'   sample (e.g. "lowres" and "hires"). By default the first image of the
+#'   sample.
 #' @param ... additional parameters to geom_scatterpie
 #' @return \code{ggplot} object
+#'
+#' @details When an image is drawn, spot coordinates are in image pixels with
+#'   the origin at the top-left corner, as in \code{spatialCoords()}; they are
+#'   flipped vertically to overlay the image. Without an image, coordinates
+#'   from a SpatialExperiment are flipped the same way so the tissue keeps its
+#'   orientation, and coordinates from a matrix or dataframe are drawn as is.
 #'
 #' @author Marc Elosua Bayes & Helena L Crowell
 #'
@@ -65,6 +83,7 @@ plotSpatialScatterpie <- function(
     pie_scale = 0.4,
     degrees = NULL,
     axis = NULL,
+    image_id = NULL,
     ...) {
     # Check necessary packages are installed and if not STOP
     .test_installed("scatterpie")
@@ -72,22 +91,35 @@ plotSpatialScatterpie <- function(
     # Class checks
     stopifnot(
         # Check x inputs
-        is.matrix(x) | is.data.frame(x) |
-            is(x, "SpatialExperiment"),
+        is.matrix(x) || is.data.frame(x) || is(x, "SpatialExperiment"),
         # Check y inputs
-        is.matrix(y) | is.data.frame(y),
+        is.matrix(y) || is.data.frame(y),
         # cell_types needs to be a character with max length = ncol(y)
-        is.character(cell_types) & length(cell_types) <= ncol(y),
-        # Check img
+        is.character(cell_types), length(cell_types) <= ncol(y),
+        all(cell_types %in% colnames(y)),
         # img not checked since its checked in plotImage()
-        # Check slice name
-        is.character(slice) | is.null(slice),
+        # Check slice and image names
+        is.null(slice) || (is.character(slice) && length(slice) == 1),
+        is.null(image_id) || (is.character(image_id) && length(image_id) == 1),
         # Check plotting parameters are numeric
         is.numeric(scatterpie_alpha),
         is.numeric(pie_scale),
-        is.numeric(degrees) | is.null(degrees),
-        axis %in% c("h", "v") | is.null(axis)
+        is.null(degrees) || is.numeric(degrees),
+        is.null(axis) || axis %in% c("h", "v")
     )
+
+    # For a SpatialExperiment keep only the spots of one sample and find
+    # the image (and so the scale factor) to use for it
+    is_spe <- is(x, "SpatialExperiment")
+    sf <- 1
+    if (is_spe) {
+        .test_installed("SpatialExperiment")
+        sel <- .select_image(x, slice, image_id)
+        slice <- sel$slice
+        image_id <- sel$image_id
+        sf <- sel$scale_factor
+        x <- x[, x$sample_id == slice]
+    }
 
     # If image is passed add it as the base layer, if not, no image
     # Need to use isFALSE bc img can have many different inputs
@@ -95,38 +127,14 @@ plotSpatialScatterpie <- function(
     if (isFALSE(img)) {
         p <- ggplot() +
             coord_fixed()
-        ymax <- 0
+        ymax <- NULL
     } else {
         # Extract image from SE objects when img is TRUE
         # If image is not TRUE and not FALSE an acceptable class for plotImage
         # has been passed
-        if (is(x, "SpatialExperiment") & isTRUE(img)) {
-            img <- .extract_image(x, slice)
-
-            # Rotate or mirror image if dots don't overlay properly
-            if (is(x, "SpatialExperiment")) {
-                .test_installed("SpatialExperiment")
-
-                ## Rotate image if needed
-                if (!is.null(degrees)) {
-                    .test_installed("grDevices")
-                    img <- SpatialExperiment::SpatialImage(
-                        grDevices::as.raster(img))
-                    img <- as(img, "LoadedSpatialImage")
-                    img <- SpatialExperiment::rotateImg(img, degrees = degrees)
-                    img <- grDevices::as.raster(img)
-                }
-
-                ## Make mirror image if necessary
-                if (!is.null(axis)) {
-                    .test_installed("grDevices")
-                    img <- SpatialExperiment::SpatialImage(
-                        grDevices::as.raster(img))
-                    img <- as(img, "LoadedSpatialImage")
-                    img <- SpatialExperiment::mirrorImg(img, axis = axis)
-                    img <- grDevices::as.raster(img)
-                }
-            }
+        if (is_spe && isTRUE(img)) {
+            img <- .extract_image(x, slice, image_id)
+            img <- .rotate_mirror(img, degrees, axis)
         }
 
         p <- plotImage(x = img)
@@ -134,27 +142,42 @@ plotSpatialScatterpie <- function(
     }
 
     # Extract coordinate matrix from x
-    if (!is.matrix(x))
-        x <- .extract_coord(x = x, slice = slice, img = img)
-
-    # Check colnames
-    x <- .x_cnames(x)
-
-    # Convert y to matrix format
-    if (!is.matrix(x)) {
-        y <- as.matrix(x)
+    if (is_spe) {
+        x <- as.matrix(SpatialExperiment::spatialCoords(x))[, c(1, 2)] * sf
+    } else {
+        x <- as.matrix(x)
     }
 
-    # Stop if x and y don't have the same number of columns or if the
-    # rownames are not common between them
-    stopifnot(
-        nrow(x) == nrow(y),
-        all(rownames(x) %in% rownames(y)))
+    # Name the coordinate columns
+    x <- .x_cnames(x)
 
-    # merge by row names (by=0 or by="row.names")
-    df <- merge(x, y, by = 0, all = TRUE)
-    # make y negative
-    df$coord_y_i <- abs(df$coord_y - ymax)
+    # Every spot needs proportions; y may hold more spots than x
+    if (is.null(rownames(x)) || is.null(rownames(y)))
+        stop("'x' and 'y' need rownames (spot barcodes) to be matched.")
+    if (anyDuplicated(rownames(x)) || anyDuplicated(rownames(y)))
+        stop("Spot barcodes (rownames of 'x' and 'y') must be unique.")
+    miss <- setdiff(rownames(x), rownames(y))
+    if (length(miss))
+        stop(sprintf("%d spot(s) in 'x' have no row in 'y', e.g. '%s'.",
+            length(miss), miss[1]))
+
+    df <- data.frame(
+        spot = rownames(x),
+        coord_x = x[, "coord_x"],
+        coord_y = x[, "coord_y"],
+        as.data.frame(y)[rownames(x), , drop = FALSE],
+        check.names = FALSE,
+        row.names = NULL)
+
+    # Image rows grow downwards: flip them to overlay the image (or, for a
+    # SpatialExperiment without image, to keep the tissue orientation)
+    df$coord_y_i <- if (!is.null(ymax)) {
+        ymax - df$coord_y
+    } else if (is_spe) {
+        -df$coord_y
+    } else {
+        df$coord_y
+    }
 
     # Plot
     p + scatterpie::geom_scatterpie(
@@ -174,62 +197,60 @@ plotSpatialScatterpie <- function(
         theme(legend.key.size = unit(0.5, "lines"))
     }
 
+# Name the coordinate columns coord_x and coord_y. Columns already named so
+# are used by name; otherwise the first two columns are x and y, in that order.
 .x_cnames <- function(x) {
-    # If the column names of x aren't right fix them
-    cnames <- c("coord_y", "coord_x")
-    if (!all(colnames(x) %in% cnames)) {
+    cnames <- c("coord_x", "coord_y")
+    if (ncol(x) < 2)
+        stop("'x' needs two coordinate columns (x and y).")
+    if (all(cnames %in% colnames(x))) {
+        x <- x[, cnames, drop = FALSE]
+    } else {
+        x <- x[, c(1, 2), drop = FALSE]
         colnames(x) <- cnames
     }
     x
 }
 
-# Coordinates and return a matrix object where each row is a spot and the
-# columns are the x and y coordinates
-.extract_coord <- function(x, slice, img) {
-    # Iterate over all the accepted classes and return spot coordinates
-    if (is.data.frame(x)) {
-        # Convert to matrix
-        x <- as.matrix(x)
-    } else if (is(x, "SpatialExperiment")) {
-
-        .test_installed(c("SpatialExperiment"))
-
-        # Stop if there are no images or the name selected doesn't exist
-        stopifnot(
-            # Stop if there are no images
-            !is.null(SpatialExperiment::getImg(x)),
-            # Stop if the image doesn't exist
-            slice %in% SpatialExperiment::imgData(x)[1, "sample_id"],
-            # Return error if there are no colnames in the object
-            !is.null(colnames(x))
-        )
-
-        # If slice is null use the first slice
-        img_df <- SpatialExperiment::imgData(x)
-        if (is.null(slice))
-            slice <- img_df[1, "sample_id"]
-
-        # Scale factor to scale the coordinates
-        sf <- img_df[img_df$sample_id == slice, "scaleFactor"]
-
-        ## Extract spot barcodes
-        barcodes <- colnames(x)
-
-        ## Extract spatial coordinates
-        # coord_df <- SpatialExperiment::spatialCoords(x)
-        x <- as.matrix(SpatialExperiment::spatialCoords(x)[, c(1, 2)])
-
-        ## Scale coordinates
-        x <- x * sf
-
-        ## Add barcodes to coord matrix & change colnames
-        rownames(x) <- barcodes
-        
-    } else {
-        stop("Couldn't extract image coordinates.
-            Please check class(x) is SpatialExperiment,
-            dataframe or matrix")
+# Choose the sample and image of a SpatialExperiment to plot and return
+# them with the image's scale factor (1 when the object has no images).
+.select_image <- function(x, slice = NULL, image_id = NULL) {
+    samples <- unique(x$sample_id)
+    img_df <- SpatialExperiment::imgData(x)
+    has_img <- !is.null(img_df) && nrow(img_df) > 0
+    if (is.null(slice))
+        slice <- if (has_img) img_df$sample_id[1] else samples[1]
+    if (!slice %in% samples)
+        stop(sprintf("'slice' must be one of the sample IDs: %s.",
+            paste(samples, collapse = ", ")))
+    if (!has_img) {
+        if (!is.null(image_id))
+            stop("'image_id' was given but 'x' has no images.")
+        return(list(slice = slice, image_id = NULL, scale_factor = 1))
     }
-    return(x)
+    rows <- which(img_df$sample_id == slice)
+    if (!length(rows))
+        stop(sprintf("Sample '%s' has no image.", slice))
+    if (is.null(image_id))
+        image_id <- img_df$image_id[rows[1]]
+    row <- rows[img_df$image_id[rows] == image_id]
+    if (!length(row))
+        stop(sprintf("'image_id' must be one of the images of '%s': %s.",
+            slice, paste(img_df$image_id[rows], collapse = ", ")))
+    list(slice = slice, image_id = image_id,
+        scale_factor = img_df$scaleFactor[row[1]])
+}
 
+# Rotate and/or mirror an image array (degrees, axis as in SpatialExperiment)
+.rotate_mirror <- function(img, degrees = NULL, axis = NULL) {
+    if (is.null(degrees) && is.null(axis))
+        return(img)
+    .test_installed("grDevices")
+    img <- SpatialExperiment::SpatialImage(grDevices::as.raster(img))
+    img <- as(img, "LoadedSpatialImage")
+    if (!is.null(degrees))
+        img <- SpatialExperiment::rotateImg(img, degrees = degrees)
+    if (!is.null(axis))
+        img <- SpatialExperiment::mirrorImg(img, axis = axis)
+    as.matrix(grDevices::as.raster(img))
 }

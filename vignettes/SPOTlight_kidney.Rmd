@@ -430,23 +430,20 @@ plotSpatialScatterpie(
         breaks = names(pal))
 ```
 
-With the image underneath - we are rotating it 90 degrees counterclockwise and mirroring across the horizontal axis to show how to align if the spots don't overlay the image.
+With the tissue image underneath. `slice` picks the sample of a multi-sample
+object and `image_id` its image (e.g. "lowres" or "hires"); the spot
+coordinates are scaled to the image drawn.
 ```{r}
 plotSpatialScatterpie(
     x = spe,
     y = mat,
     cell_types = colnames(mat),
-    img = FALSE,
+    img = TRUE,
     scatterpie_alpha = 1,
-    pie_scale = 0.4, 
-    # Rotate the image 90 degrees counterclockwise
-    degrees = -90,
-    # Pivot the image on its x axis
-    axis = "h") +
+    pie_scale = 0.4) +
     scale_fill_manual(
         values = pal,
         breaks = names(pal))
-
 ```
 
 ## Residuals
