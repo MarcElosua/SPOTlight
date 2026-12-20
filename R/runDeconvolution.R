@@ -8,14 +8,16 @@
 #'   topic profiles and returns the proportion of each cell type within each
 #'    mixture
 #'
-#' @param x mixture dataset. Can be a numeric matrix,
-#'   \code{SingleCellExperiment} or \code{SpatialExperiment}
+#' @param x mixture dataset: a numeric matrix, \code{dgCMatrix},
+#'   \code{DelayedMatrix}, or a \code{SummarizedExperiment} such as a
+#'   \code{SpatialExperiment}.
 #' @param mod object as obtained from trainNMF.
 #' @param ref object of class matrix containing the topic profiles for each cell
 #'  type as obtained from trainNMF. Rows represent cell types and columns
 #'  represent topics. Named topics are matched to the model by name.
-#' @param slot If the object is of class \code{SpatialExperiment} indicates 
-#'   matrix to use. By default "counts".
+#' @param assay.type name of the assay of \code{x} to use when it is a
+#'   \code{SummarizedExperiment}. By default "counts".
+#' @param slot Deprecated; use \code{assay.type}.
 #' @param scale logical specifying whether to scale the mixture counts of
 #'   each gene to unit variance across the mixtures passed, or the named
 #'   numeric vector of gene standard deviations returned as \code{scale} by
@@ -68,26 +70,28 @@ runDeconvolution <- function(
     scale = TRUE,
     min_prop = 0.01,
     verbose = TRUE,
-    slot = "counts",
+    assay.type = "counts",
     L1_nnls_topics = 0,
     L2_nnls_topics = 0,
     L1_nnls_prop = 0,
     L2_nnls_prop = 0,
     threads = 0,
-    ...) {
+    ...,
+    slot) {
+    if (!missing(slot))
+        assay.type <- .deprecated_arg("slot", "assay.type", slot)
 
     # Class checks
     stopifnot(
         # Check x inputs
-        is.matrix(x) | is(x, "DelayedMatrix") | is(x, "dgCMatrix") |
-            is(x, "SingleCellExperiment") |
-            is(x, "SpatialExperiment"),
+        is.matrix(x) || is(x, "DelayedMatrix") || is(x, "dgCMatrix") ||
+            is(x, "SummarizedExperiment"),
         # Check mod inputs
         is.list(mod),
         # check ref
         is.matrix(ref),
-        # Check slot name
-        is.character(slot), length(slot) == 1,
+        # Check assay name
+        is.character(assay.type), length(assay.type) == 1,
         # Check scale (a flag or a stored gene scaling) and verbose
         (is.logical(scale) && length(scale) == 1 && !is.na(scale)) ||
             (is.numeric(scale) && !is.null(names(scale)) &&
@@ -105,7 +109,7 @@ runDeconvolution <- function(
 
     # Extract expression matrix
     if (!is.matrix(x))
-        x <- .extract_counts(x, slot)
+        x <- .extract_counts(x, assay.type)
 
     # Get topic profiles for mixtures
     mat <- .pred_hp(

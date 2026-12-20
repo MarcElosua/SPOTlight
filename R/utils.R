@@ -54,6 +54,13 @@
     invisible(TRUE)
 }
 
+# Map a deprecated argument onto its replacement, with a warning
+.deprecated_arg <- function(old, new, value) {
+    warning(sprintf("'%s' is deprecated; use '%s' instead.", old, new),
+        call. = FALSE)
+    value
+}
+
 # Check that x is a single whole number >= lower
 .check_count <- function(x, name, lower = 0) {
     ok <- is.numeric(x) && length(x) == 1 && !is.na(x) &&
@@ -259,24 +266,21 @@
 # Helper function to substitute the S4 method.
 # This function takes in an object of class accepted in SPOTlight, it
 # extracts the count/expression matrix specified and returns a matrix
-.extract_counts <- function(x, slot) {
+.extract_counts <- function(x, assay.type = "counts") {
     # Iterate over all the accepted classes and return expression matrix
 
-    # Extract count matrix from object
-    if (is(x, "SpatialExperiment") | is(x, "SingleCellExperiment")) {
+    # Extract count matrix from object (SummarizedExperiment and subclasses,
+    # e.g. SingleCellExperiment and SpatialExperiment)
+    if (is(x, "SummarizedExperiment")) {
         .test_installed(c("SummarizedExperiment"))
-        
-        # Stop if there are no images or the name selected doesn't exist
-        stopifnot(
-            # Stop if there are no images
-            !is.null(SummarizedExperiment::assayNames(x)),
-            # Stop if the image doesn't exist
-            slot %in% SummarizedExperiment::assayNames(x),
-            # Return error if there are no colnames in the object
-            !is.null(colnames(x))
-        )
-        ## Extract SCE-SE coordinates
-        x <- SummarizedExperiment::assay(x, slot)
+        an <- SummarizedExperiment::assayNames(x)
+        if (!assay.type %in% an)
+            stop(sprintf("Assay '%s' not found; available assays: %s.",
+                assay.type, if (length(an)) toString(an) else "none"),
+                call. = FALSE)
+        if (is.null(colnames(x)))
+            stop("'x' needs column names (cell or spot IDs).", call. = FALSE)
+        x <- SummarizedExperiment::assay(x, assay.type)
     }
     
     # Process expression matrix
@@ -290,9 +294,9 @@
     } else if (is(x, "dgCMatrix") | is.matrix(x)) {
         x
     } else {
-        stop("Couldn't extract counts. Please check class(x) is a
-        SingleCellExpriment, SpatialExperiment, matrix, DelayedMatrix
-        or dgCMatrix.")
+        stop("Couldn't extract counts. 'x' must be a SummarizedExperiment ",
+            "(e.g. SingleCellExperiment, SpatialExperiment), matrix, ",
+            "DelayedMatrix or dgCMatrix.")
     }
     return(x)
     

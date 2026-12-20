@@ -11,18 +11,20 @@ runDeconvolution(
   scale = TRUE,
   min_prop = 0.01,
   verbose = TRUE,
-  slot = "counts",
+  assay.type = "counts",
   L1_nnls_topics = 0,
   L2_nnls_topics = 0,
   L1_nnls_prop = 0,
   L2_nnls_prop = 0,
   threads = 0,
-  ...
+  ...,
+  slot
 )
 }
 \arguments{
-\item{x}{mixture dataset. Can be a numeric matrix,
-\code{SingleCellExperiment} or \code{SpatialExperiment}}
+\item{x}{mixture dataset: a numeric matrix, \code{dgCMatrix},
+\code{DelayedMatrix}, or a \code{SummarizedExperiment} such as a
+\code{SpatialExperiment}.}
 
 \item{mod}{object as obtained from trainNMF.}
 
@@ -46,8 +48,8 @@ of accuracy. Use 0 to keep every proportion.}
 
 \item{verbose}{logical. Should information on progress be reported?}
 
-\item{slot}{If the object is of class \code{SpatialExperiment} indicates 
-matrix to use. By default "counts".}
+\item{assay.type}{name of the assay of \code{x} to use when it is a
+\code{SummarizedExperiment}. By default "counts".}
 
 \item{L1_nnls_topics, L1_nnls_prop}{LASSO penalty in [0, 1) for the NNLS
 steps that compute the topic profile of each mixture and the cell type
@@ -63,6 +65,8 @@ not a ridge penalty. By default 0.}
 threads).}
 
 \item{...}{additional parameters.}
+
+\item{slot}{Deprecated; use \code{assay.type}.}
 }
 \value{
 A list with a matrix of cell type proportions (\code{mat}, mixtures

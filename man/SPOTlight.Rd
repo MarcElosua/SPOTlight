@@ -17,8 +17,8 @@ SPOTlight(
   scale = TRUE,
   min_prop = 0.01,
   verbose = TRUE,
-  slot_sc = "counts",
-  slot_sp = "counts",
+  assay.type.sc = "counts",
+  assay.type.sp = "counts",
   L1_nmf = 0,
   L2_nmf = 0,
   maxit = 100,
@@ -28,12 +28,16 @@ SPOTlight(
   L2_nnls_topics = 0,
   L1_nnls_prop = 0,
   L2_nnls_prop = 0,
-  ...
+  ...,
+  slot_sc,
+  slot_sp
 )
 }
 \arguments{
-\item{x, y}{single-cell and mixture dataset, respectively. Can be a
-numeric matrix or \code{SingleCellExperiment}..}
+\item{x, y}{single-cell and mixture dataset, respectively: a numeric
+matrix, \code{dgCMatrix}, \code{DelayedMatrix}, or a
+\code{SummarizedExperiment} such as a \code{SingleCellExperiment} or
+\code{SpatialExperiment}.}
 
 \item{groups}{character vector of group labels for cells in \code{x}.
 When \code{x} is a \code{SingleCellExperiment}.,
@@ -59,7 +63,7 @@ By default NULL.}
 \item{scale}{logical specifying whether to scale single-cell counts to unit
 variance. This gives the user the option to normalize the data beforehand
 as you see fit (CPM, FPKM, ...) when passing a matrix or specifying the
-slot from where to extract the count data.}
+assay to use (see \code{assay.type.sc}).}
 
 \item{min_prop}{scalar in [0,1] setting the minimum contribution
 expected from a cell type in \code{x} to observations in \code{y}.
@@ -70,8 +74,9 @@ of accuracy. Use 0 to keep every proportion.}
 
 \item{verbose}{logical. Should information on progress be reported?}
 
-\item{slot_sc, slot_sp}{If the object is of class \code{SingleCellExperiment}
-indicates matrix to use. By default "counts".}
+\item{assay.type.sc, assay.type.sp}{name of the assay to use when
+\code{x} or \code{y}, respectively, is a \code{SummarizedExperiment}.
+By default "counts".}
 
 \item{L1_nmf}{LASSO penalty in [0, 1) for NMF. It is subtracted from the
 right-hand side of each least-squares update, so larger values make
@@ -102,6 +107,9 @@ steps. As for \code{L2_nmf}, the Gram diagonal is multiplied by
 not a ridge penalty. By default 0.}
 
 \item{...}{additional parameters.}
+
+\item{slot_sc, slot_sp}{Deprecated; use \code{assay.type.sc} and
+\code{assay.type.sp}.}
 }
 \value{
 a numeric matrix with rows corresponding to samples
