@@ -27,6 +27,26 @@
     prop.table(x, 2)
 }
 
+# Check that every group has markers and that the weights can seed a
+# non-negative factorization
+.check_markers <- function(mgs, groups, group_id, weight_id) {
+    miss <- setdiff(unique(groups), mgs[[group_id]])
+    if (length(miss)) {
+        msg <- "No marker genes in 'mgs' for %d group(s): %s."
+        stop(sprintf(msg, length(miss), toString(sQuote(miss, FALSE))),
+            call. = FALSE)
+    }
+    w <- mgs[[weight_id]]
+    if (!is.numeric(w) || anyNA(w) || any(w < 0)) {
+        msg <- paste(
+            "Marker weights (column '%s' of 'mgs') must be non-negative",
+            "numbers without NAs, as they seed the non-negative factorization.",
+            "Use e.g. an AUC or -log10(p-value), not a log fold-change.")
+        stop(sprintf(msg, weight_id), call. = FALSE)
+    }
+    invisible(TRUE)
+}
+
 # Check that x is a single whole number >= lower
 .check_count <- function(x, name, lower = 0) {
     ok <- is.numeric(x) && length(x) == 1 && !is.na(x) &&

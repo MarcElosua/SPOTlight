@@ -113,7 +113,7 @@ trainNMF <- function(
     }
     
     # Stop if at least one of the groups doesn't have marker genes
-    stopifnot(groups %in% mgs[[group_id]])
+    .check_markers(mgs, groups, group_id, weight_id)
 
     # Extract expression matrices for x and y
     if (!is.matrix(x) & !is(x, "dgCMatrix"))
@@ -144,6 +144,13 @@ trainNMF <- function(
     x <- .filter(x[mod_genes, , drop = FALSE], y)
     
     mgs <- mgs[mgs[[gene_id]] %in% rownames(x), ]
+    lost <- setdiff(unique(groups), mgs[[group_id]])
+    if (length(lost)) {
+        msg <- paste(
+            "No marker genes left for %s after keeping genes detected in",
+            "both datasets; their topics are seeded without markers.")
+        warning(sprintf(msg, toString(sQuote(lost, FALSE))), call. = FALSE)
+    }
 
     # scale to unit variance (optional)
     if (scale) {

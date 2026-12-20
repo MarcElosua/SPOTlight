@@ -42,7 +42,9 @@ Make sure groups is not a Factor.}
 
 \item{mgs}{\code{data.frame} or \code{DataFrame} of marker genes.
 Must contain columns holding gene identifiers, group labels and
-the weight (e.g., logFC, -log(p-value) a feature has in a given group.}
+the weight a feature has in a given group (e.g., an AUC or
+-log10(p-value)). Every group needs at least one marker, and weights
+must be non-negative because they seed the non-negative factorization.}
 
 \item{n_top}{integer scalar specifying the number of markers to select per
 group. By default NULL uses all the marker genes to initialize the model.}

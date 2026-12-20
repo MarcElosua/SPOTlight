@@ -279,3 +279,27 @@ test_that("threads = 0 and threads = 1 give the same model", {
     f1 <- do.call(trainNMF, c(args, list(threads = 1)))
     expect_equal(f0$mod$w, f1$mod$w)
 })
+
+test_that("trainNMF() checks markers and weights", {
+    args <- list(
+        x = counts(sce), y = rownames(spe), groups = sce$type,
+        weight_id = "weight", group_id = "type", gene_id = "gene",
+        verbose = FALSE)
+    one <- as.character(sce$type[1])
+    expect_error(
+        do.call(trainNMF, c(args, list(mgs = mgs[mgs$type != one, ]))),
+        sprintf("No marker genes in 'mgs' for 1 group(s): '%s'", one),
+        fixed = TRUE)
+    neg <- mgs
+    neg$weight[1] <- -1
+    expect_error(do.call(trainNMF, c(args, list(mgs = neg))), "non-negative")
+    na <- mgs
+    na$weight[1] <- NA
+    expect_error(do.call(trainNMF, c(args, list(mgs = na))), "non-negative")
+    # Markers that are all absent from the mixture: warning naming the type
+    gone <- mgs$gene[mgs$type == one]
+    keep <- setdiff(rownames(spe), gone)
+    expect_warning(
+        do.call(trainNMF, c(modifyList(args, list(y = keep)), list(mgs = mgs))),
+        sprintf("No marker genes left for '%s'", one), fixed = TRUE)
+})

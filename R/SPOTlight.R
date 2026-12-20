@@ -12,7 +12,9 @@
 #'   Make sure groups is not a Factor.
 #' @param mgs \code{data.frame} or \code{DataFrame} of marker genes.
 #'   Must contain columns holding gene identifiers, group labels and
-#'   the weight (e.g., logFC, -log(p-value) a feature has in a given group.
+#'   the weight a feature has in a given group (e.g., an AUC or
+#'   -log10(p-value)). Every group needs at least one marker, and weights
+#'   must be non-negative because they seed the non-negative factorization.
 #' @param hvg character vector containing hvg to include in the model.
 #'   By default NULL.
 #' @param gene_id,group_id,weight_id character specifying the column
