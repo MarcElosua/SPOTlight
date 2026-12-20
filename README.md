@@ -1,8 +1,8 @@
 # Welcome to `SPOTlight` <img src="inst/extdata/SPOTlight.png" width="200" align="right"/>
 
-### We are currently on the process of submitting SPOTlight to bioconductor and there have been some styling changes on this branch compared to previous releases. If you want to use the version we are currently submitting feel free to look at the updated vignette [here](https://github.com/MarcElosua/SPOTlight/blob/main/vignettes/SPOTlight_kidney.Rmd). If you want to keep using the previous versions, you can still find it in the [spotlight-0.1.7 branch](https://github.com/MarcElosua/SPOTlight/tree/spotlight-0.1.7) and follow the previous [vignette](https://marcelosua.github.io/SPOTlight/).
+`SPOTlight` is available from [Bioconductor](https://bioconductor.org/packages/SPOTlight). The [vignette](https://bioconductor.org/packages/release/bioc/vignettes/SPOTlight/inst/doc/SPOTlight_kidney.html) walks through a full analysis, and [NEWS](NEWS) lists the changes in each version. Versions before the Bioconductor release are in the [spotlight-0.1.7 branch](https://github.com/MarcElosua/SPOTlight/tree/spotlight-0.1.7), with their [vignette](https://marcelosua.github.io/SPOTlight/).
 
-`SPOTlight` provides a tool that enables the deconvolution of mixtures of cells from a single-cell reference. Originally developed for 10X's Visium - spatial transcriptomics- technology, it can be used for all technologies that output mixtures of cells. It is compatible with Bioconductor's `SingleCellExperiment` and `SpatialExperiment` classes. Furthermore, the package also provides visualization tools to assess the results of the deconvolution. Briefly, `SPOTlight` is based on finding topic profile signatures, by means of an NMFreg model, for each cell type and then optimizing the cell types proportions to fit the mixture we want to deconvolute.
+`SPOTlight` deconvolutes mixtures of cells, such as spatial transcriptomics spots, using a single-cell reference. Originally developed for 10x Visium, it can be used for any technology that outputs mixtures of cells. It works with Bioconductor's `SingleCellExperiment` and `SpatialExperiment` classes, and provides plots to assess the results. Briefly, `SPOTlight` learns a topic profile for each cell type with a seeded non-negative matrix factorization (NMF), then finds the cell type proportions that best explain each mixture with non-negative least squares (NNLS).
 
 <img src="vignettes/schematic.png" width="600"/>
 
@@ -15,12 +15,24 @@ BiocManager::install("SPOTlight")
 BiocManager::install("SPOTlight", version = "devel")
 ```
 
-Alternatively, you can install it from GitHub using the [devtools](https://github.com/hadley/devtools) package.
+Alternatively, install the development version from GitHub:
 
 ``` r
-install.packages("devtools")
-library(devtools)
-install_github("https://github.com/MarcElosua/SPOTlight")
+BiocManager::install("MarcElosua/SPOTlight", ref = "devel")
+```
+
+## Usage
+
+``` r
+library(SPOTlight)
+# sce: SingleCellExperiment with cell type labels in sce$type
+# spe: SpatialExperiment with the spots to deconvolute
+# mgs: marker genes, e.g. from scran::scoreMarkers()
+mod <- trainNMF(sce, rownames(spe), groups = sce$type, mgs = mgs,
+    group_id = "cluster", gene_id = "gene", weight_id = "mean.AUC")
+res <- runDeconvolution(spe, mod$mod, mod$topic)
+head(res$mat)
+plotSpatialScatterpie(spe, res$mat, img = TRUE)
 ```
 
 ### References
