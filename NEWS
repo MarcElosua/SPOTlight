@@ -1,3 +1,23 @@
+v1.19.4 ------------------------------------------------------------------------
+
+- runDeconvolution() returns the gene scaling it used ('scale') and
+  accepts it back through 'scale', so mixtures can be deconvolved in
+  batches, or one at a time, with the same result as all together.
+  Without it a spot's proportions depended on the other spots passed.
+- trainNMF() returns a SPOTlightModel: a list (res$mod and res$topic
+  still work) with a validity check, a show() method and a record of the
+  training parameters and SPOTlight version. runDeconvolution() and
+  plotTopicProfiles() accept the whole model; 'ref' is then optional.
+- New argument 'name' in runDeconvolution() and SPOTlight() stores the
+  results in a SingleCellExperiment or SpatialExperiment: proportions as
+  reducedDim(x, name), residuals in colData, and the scaling (and model)
+  in metadata. plotSpatialScatterpie() reads the proportions from the
+  object when 'y' is omitted or names a reducedDim.
+- Any SummarizedExperiment is accepted as input.
+- New arguments assay.type (trainNMF, runDeconvolution) and
+  assay.type.sc / assay.type.sp (SPOTlight). slot, slot_sc and slot_sp
+  are deprecated and will be removed in the next release.
+
 v1.19.3 ------------------------------------------------------------------------
 
 - runDeconvolution(): min_prop is applied again (it had no effect since
