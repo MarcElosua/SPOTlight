@@ -35,10 +35,9 @@ trainNMF(
 data or a character vector with the rownames of the mixture dataset to 
 subset the gene set used to the intersection between them.}
 
-\item{groups}{character vector of group labels for cells in \code{x}.
-When \code{x} is a \code{SingleCellExperiment}.,
-defaults to \code{colLabels(x)} and \code{Idents(x)}, respectively.
-Make sure groups is not a Factor.}
+\item{groups}{character vector or factor of group labels (e.g. cell
+types) for the cells in \code{x}. When \code{x} is a
+\code{SingleCellExperiment}, defaults to \code{colLabels(x)}.}
 
 \item{mgs}{\code{data.frame} or \code{DataFrame} of marker genes.
 Must contain columns holding gene identifiers, group labels and
