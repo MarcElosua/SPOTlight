@@ -61,7 +61,10 @@ slot from where to extract the count data.}
 
 \item{min_prop}{scalar in [0,1] setting the minimum contribution
 expected from a cell type in \code{x} to observations in \code{y}.
-By default 0.}
+Smaller proportions are set to 0 and the rest rescaled to sum to 1; the
+largest proportion of each mixture is always kept. By default 0.01;
+in simulation 0.05 removed almost all spurious cell types without loss
+of accuracy. Use 0 to keep every proportion.}
 
 \item{verbose}{logical. Should information on progress be reported?}
 

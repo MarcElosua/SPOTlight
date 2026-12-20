@@ -141,3 +141,32 @@ test_that("predict_nmf() rejects penalties outside [0, 1)", {
     a <- as(as.matrix(counts(spe))[rownames(res$mod$w), ], "dgCMatrix")
     expect_error(predict_nmf(a, t(res$mod$w), 0, 1, 1), "[0, 1)", fixed = TRUE)
 })
+
+test_that("runDeconvolution() applies min_prop", {
+    run <- function(m) runDeconvolution(
+        spe, res[["mod"]], res[["topic"]], min_prop = m, verbose = FALSE)
+    m0 <- run(0)$mat
+    m1 <- run(0.2)$mat
+    # small proportions are zeroed, rows still sum to 1
+    expect_true(any(m0 > 0 & m0 < 0.2))
+    expect_true(all(m1 == 0 | m1 >= 0.2))
+    expect_equal(unname(rowSums(m1)), rep(1, nrow(m1)))
+    # proportions that are kept keep their ratios
+    i <- which(m1[1, ] > 0)
+    expect_equal(m1[1, i] / sum(m1[1, i]), m0[1, i] / sum(m0[1, i]))
+    # residuals do not depend on the threshold
+    expect_equal(run(0)$res_ss, run(0.2)$res_ss)
+    # a threshold above every proportion keeps the largest one
+    m9 <- run(0.99)$mat
+    expect_true(all(rowSums(m9 == 1) == 1))
+    expect_identical(max.col(m9), max.col(m0))
+})
+
+test_that(".threshold_props() keeps NaN mixtures and is a no-op at 0", {
+    x <- cbind(a = c(0.6, 0.3, 0.1), b = NaN, c = c(0.02, 0.48, 0.5))
+    expect_identical(.threshold_props(x, 0), x)
+    y <- .threshold_props(x, 0.05)
+    expect_true(all(is.nan(y[, "b"])))
+    expect_equal(y[, "c"], c(0, 0.48, 0.5) / 0.98)
+    expect_equal(y[, "a"], x[, "a"])
+})

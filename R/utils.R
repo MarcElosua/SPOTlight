@@ -12,6 +12,21 @@
     x / sds
 }
 
+# Set proportions below 'min_prop' to 0 and rescale each column (mixture) to
+# sum to 1. The largest proportion of a mixture is always kept, so a high
+# threshold cannot empty a mixture. Columns that are all NaN (no signal)
+# stay NaN.
+.threshold_props <- function(x, min_prop) {
+    if (min_prop <= 0)
+        return(x)
+    drop <- !is.na(x) & x < min_prop
+    top <- cbind(max.col(t(replace(x, is.na(x), -Inf)), "first"),
+        seq_len(ncol(x)))
+    drop[top] <- FALSE
+    x[drop] <- 0
+    prop.table(x, 2)
+}
+
 # Check that a penalty passed to the NMF or NNLS solver lies in [0, 1).
 # The C++ solvers multiply the Gram diagonal by (1 - L2), so L2 = 1 would
 # divide by zero.
